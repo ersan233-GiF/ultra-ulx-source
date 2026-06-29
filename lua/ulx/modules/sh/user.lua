@@ -1,4 +1,15 @@
 local CATEGORY_NAME = "用户管理"
+-- 辅助: 从玩家或ID获取用户名 + UCL数据
+local function getUserInfo( id_or_ply )
+	if type(id_or_ply) == "Player" or type(id_or_ply) == "Entity" then
+		local ply = id_or_ply
+		if not ply:IsValid() then return nil end
+		local uid = ply:UniqueID()
+		return ULib.ucl.authed[uid], ply:SteamID(), uid, ply:Nick()
+	end
+	local id = id_or_ply:upper()
+	return ULib.ucl.users[id] or ULib.ucl.authed[id], id, id, nil
+end
 local function checkForValidId( calling_ply, id )
 	if id == "BOT" or id == "NULL" then
 		return true
@@ -111,9 +122,9 @@ function ulx.userallow( calling_ply, target_ply, access_string, access_tag )
 		ULib.tsayError( calling_ply, string.format( "用户 \"%s\" 已拥有 \"%s\" 的权限", target_ply:Nick(), access_string ), true )
 	else
 		if not access_tag or access_tag == "" then
-			ulx.fancyLogAdmin( calling_ply, "#A granted access #q to #T", access_string, target_ply )
+			ulx.fancyLogAdmin( calling_ply, "#A 向 #T 授予了权限 #q", access_string, target_ply )
 		else
-			ulx.fancyLogAdmin( calling_ply, "#A granted access #q with tag #q to #T", access_string, access_tag, target_ply )
+			ulx.fancyLogAdmin( calling_ply, "#A 向 #T 授予了权限 #q (标签: #q)", access_string, access_tag, target_ply )
 		end
 	end
 end
@@ -142,9 +153,9 @@ function ulx.userallowid( calling_ply, id, access_string, access_tag )
 		ULib.tsayError( calling_ply, string.format( "用户 \"%s\" 已拥有 \"%s\" 的权限", name, access_string ), true )
 	else
 		if not access_tag or access_tag == "" then
-			ulx.fancyLogAdmin( calling_ply, "#A granted access #q to #s", access_string, name )
+			ulx.fancyLogAdmin( calling_ply, "#A 向 #s 授予了权限 #q", access_string, name )
 		else
-			ulx.fancyLogAdmin( calling_ply, "#A granted access #q with tag #q to #s", access_string, access_tag, name )
+			ulx.fancyLogAdmin( calling_ply, "#A 向 #s 授予了权限 #q (标签: #q)", access_string, access_tag, name )
 		end
 	end
 end
@@ -161,7 +172,7 @@ function ulx.userdeny( calling_ply, target_ply, access_string, should_use_neutra
 	end
 	if should_use_neutral then
 		if success then
-			ulx.fancyLogAdmin( calling_ply, "#A made access #q neutral to #T", access_string, target_ply )
+			ulx.fancyLogAdmin( calling_ply, "#A 将 #T 的权限 #q 设为中立", access_string, target_ply )
 		else
 			ULib.tsayError( calling_ply, string.format( "用户 \"%s\" 未被拒绝或允许 \"%s\" 的权限", target_ply:Nick(), access_string ), true )
 		end
@@ -169,7 +180,7 @@ function ulx.userdeny( calling_ply, target_ply, access_string, should_use_neutra
 		if not success then
 			ULib.tsayError( calling_ply, string.format( "用户 \"%s\" 已被拒绝 \"%s\" 的权限", target_ply:Nick(), access_string ), true )
 		else
-			ulx.fancyLogAdmin( calling_ply, "#A denied access #q to #T", access_string, target_ply )
+			ulx.fancyLogAdmin( calling_ply, "#A 撤销了 #T 的权限 #q", access_string, target_ply )
 		end
 	end
 end
@@ -193,7 +204,7 @@ function ulx.userdenyid( calling_ply, id, access_string, should_use_neutral )
 	local name = (ULib.ucl.authed[ id ] and ULib.ucl.authed[ id ].name) or (ULib.ucl.users[ id ] and ULib.ucl.users[ id ].name) or id
 	if should_use_neutral then
 		if success then
-			ulx.fancyLogAdmin( calling_ply, "#A made access #q neutral to #s", access_string, name )
+			ulx.fancyLogAdmin( calling_ply, "#A 将 #s 的权限 #q 设为中立", access_string, name )
 		else
 			ULib.tsayError( calling_ply, string.format( "用户 \"%s\" 未被拒绝或允许 \"%s\" 的权限", name, access_string ), true )
 		end
@@ -201,7 +212,7 @@ function ulx.userdenyid( calling_ply, id, access_string, should_use_neutral )
 		if not success then
 			ULib.tsayError( calling_ply, string.format( "用户 \"%s\" 已被拒绝 \"%s\" 的权限", name, access_string ), true )
 		else
-			ulx.fancyLogAdmin( calling_ply, "#A denied access #q to #s", access_string, name )
+			ulx.fancyLogAdmin( calling_ply, "#A 撤销了 #s 的权限 #q", access_string, name )
 		end
 	end
 end
@@ -221,7 +232,7 @@ function ulx.addgroup( calling_ply, group_name, inherit_from )
 		return
 	end
 	ULib.ucl.addGroup( group_name, _, inherit_from )
-	ulx.fancyLogAdmin( calling_ply, "#A created group #s which inherits rights from group #s", group_name, inherit_from )
+	ulx.fancyLogAdmin( calling_ply, "#A 创建了用户组 #s (继承自 #s)", group_name, inherit_from )
 end
 local addgroup = ulx.command( CATEGORY_NAME, "ulx addgroup", ulx.addgroup, nil, false, false, true )
 addgroup:addParam{ type=ULib.cmds.StringArg, hint="用户组" }
@@ -234,7 +245,7 @@ function ulx.renamegroup( calling_ply, current_group, new_group )
 		return
 	end
 	ULib.ucl.renameGroup( current_group, new_group )
-	ulx.fancyLogAdmin( calling_ply, "#A renamed group #s to #s", current_group, new_group )
+	ulx.fancyLogAdmin( calling_ply, "#A 重命名了用户组 #s → #s", current_group, new_group )
 end
 local renamegroup = ulx.command( CATEGORY_NAME, "ulx renamegroup", ulx.renamegroup, nil, false, false, true )
 renamegroup:addParam{ type=ULib.cmds.StringArg, completes=ulx.group_names_no_user, hint="当前用户组", error="invalid group \"%s\" specified", ULib.cmds.restrictToCompletes }
@@ -244,10 +255,10 @@ renamegroup:help( "重命名一个用户组." )
 function ulx.setGroupCanTarget( calling_ply, group, can_target )
 	if can_target and can_target ~= "" and can_target ~= "*" then
 		ULib.ucl.setGroupCanTarget( group, can_target )
-		ulx.fancyLogAdmin( calling_ply, "#A changed group #s to only be able to target #s", group, can_target )
+		ulx.fancyLogAdmin( calling_ply, "#A 设置了用户组 #s 只能瞄准 #s", group, can_target )
 	else
 		ULib.ucl.setGroupCanTarget( group, nil )
-		ulx.fancyLogAdmin( calling_ply, "#A changed group #s to be able to target anyone", group )
+		ulx.fancyLogAdmin( calling_ply, "#A 解除了用户组 #s 的瞄准限制", group )
 	end
 end
 local setgroupcantarget = ulx.command( CATEGORY_NAME, "ulx setgroupcantarget", ulx.setGroupCanTarget, nil, false, false, true )
@@ -257,7 +268,7 @@ setgroupcantarget:defaultAccess( ULib.ACCESS_SUPERADMIN )
 setgroupcantarget:help( "设置用户组允许瞄准的目标范围" )
 function ulx.removegroup( calling_ply, group_name )
 	ULib.ucl.removeGroup( group_name )
-	ulx.fancyLogAdmin( calling_ply, "#A removed group #s", group_name )
+	ulx.fancyLogAdmin( calling_ply, "#A 删除了用户组 #s", group_name )
 end
 local removegroup = ulx.command( CATEGORY_NAME, "ulx removegroup", ulx.removegroup, nil, false, false, true )
 removegroup:addParam{ type=ULib.cmds.StringArg, completes=ulx.group_names_no_user, hint="用户组", error="invalid group \"%s\" specified", ULib.cmds.restrictToCompletes }
@@ -275,9 +286,9 @@ function ulx.groupallow( calling_ply, group_name, access_string, access_tag )
 		ULib.tsayError( calling_ply, string.format( "用户组 \"%s\" 已拥有 \"%s\" 的权限", group_name, access_string ), true )
 	else
 		if not access_tag or access_tag == "" then
-			ulx.fancyLogAdmin( calling_ply, "#A granted access #q to group #s", access_string, group_name )
+			ulx.fancyLogAdmin( calling_ply, "#A 向用户组 #s 授予了权限 #q", access_string, group_name )
 		else
-			ulx.fancyLogAdmin( calling_ply, "#A granted access #q with tag #q to group #s", access_string, access_tag, group_name )
+			ulx.fancyLogAdmin( calling_ply, "#A 向用户组 #s 授予了权限 #q (标签: #q)", access_string, access_tag, group_name )
 		end
 	end
 end

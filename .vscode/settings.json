@@ -1,0 +1,108 @@
+{
+  "editor.accessibilityPageSize": 800,
+
+  // =====================================================
+  // Lua Language Server (sumneko.lua) — GMod/GLua 配置
+  // =====================================================
+  "Lua.runtime.version": "LuaJIT",
+  "Lua.runtime.path": [
+    "?.lua",
+    "?/init.lua",
+    "lua/?.lua",
+    "lua/?/init.lua"
+  ],
+  "Lua.runtime.nonstandardSymbol": ["+=", "-=", "*=", "/=", "%=", "^=", "..=", "||", "&&", "!", "!=", "continue"],
+
+  // 工作区库 — 禁用第三方检查，使用本地定义
+  "Lua.workspace.library": [],
+  "Lua.workspace.checkThirdParty": false,
+  "Lua.workspace.maxPreload": 5000,
+  "Lua.workspace.preloadFileSize": 500,
+
+  // 诊断配置
+  "Lua.diagnostics.enable": true,
+  "Lua.diagnostics.globals": [
+    // ── GMod 核心 ──
+    "SERVER", "CLIENT", "GAMEMODE", "GM",
+    "VERSION", "VERSIONSTRING", "BRANCH",
+    "SYSTEM", "istable", "isfunction", "isnumber", "isstring",
+    "isbool", "isentity", "isangle", "isvector",
+
+    // ── GMod 全局函数 ──
+    "Msg", "MsgC", "MsgN", "print",
+    "Error", "ErrorNoHalt", "error",
+    "include", "AddCSLuaFile", "CompileFile", "CompileString",
+    "RunString", "PrecacheModel", "PrecacheSentenceFile",
+    "PrecacheScene", "format", "tostring", "tonumber", "type",
+    "setmetatable", "getmetatable", "rawget", "rawset",
+    "pairs", "ipairs", "next", "select", "unpack",
+    "string", "table", "math", "os", "io", "debug",
+    "bit", "coroutine", "package",
+
+    // ── GMod 库 ──
+    "player", "ents", "net", "hook", "timer",
+    "util", "file", "game", "sql", "engine",
+    "constraint", "duplicator", "undo", "cleanup",
+    "concommand", "cvars", "weapons", "vehicles",
+    "navmesh", "ai", "effect", "gmod", "system",
+    "render", "surface", "draw", "input", "vgui",
+    "chat", "gui", "sound", "video", "properties",
+    "cookie", "http", "steamworks", "workshop",
+    "DModelPanel", "DPropertySheet", "DFrame", "DPanel",
+    "DButton", "DLabel", "DTextEntry", "DCheckBox",
+    "DComboBox", "DListView", "DTree", "DScrollPanel",
+
+    // ── GMod 常用函数 ──
+    "IsValid", "LocalPlayer", "FindMetaTable",
+    "Color", "Vector", "Angle", "DamagInfo",
+    "GetConVar", "CreateConVar", "GetConVarString",
+    "GetConVarNumber", "GetConVarBool", "RunConsoleCommand",
+    "CurTime", "UnPredictedCurTime", "RealTime", "SysTime",
+    "FrameTime", "RealFrameTime",
+    "table.Copy", "table.HasValue", "table.Count",
+    "table.Add", "table.RemoveByValue", "table.GetKeys",
+    "table.SortByKey", "table.SortByMember",
+    "table.Inherit", "table.CollapseKeyValue",
+    "string.Trim", "string.Explode", "string.Split",
+    "string.ToMinutesSeconds", "string.ToMinutesSecondsMilliseconds",
+    "string.FormattedTime", "string.NiceSize",
+    "string.Comma", "string.SetChar", "string.GetChar",
+    "util.CRC", "util.SteamIDTo64", "util.SteamIDFrom64",
+    "util.JSONToTable", "util.TableToJSON",
+    "util.Compress", "util.Decompress",
+    "util.NetworkIDTo64", "util.Base64Encode", "util.Base64Decode",
+
+    // ── ULib/ULX 全局 ──
+    "ULib", "ulx", "CAMI", "xgui", "xlib",
+
+    // ── 其他 ──
+    "GetGlobalString", "GetGlobalBool", "GetGlobalInt",
+    "SetGlobalString", "SetGlobalBool", "SetGlobalInt",
+    "OBJECTIVE_LOST", "OBJECTIVE_NONE"
+  ],
+
+  // 禁用对全局变量未定义的警告（使用上述白名单替代）
+  "Lua.diagnostics.disable": [
+    "undefined-global",
+    "lowercase-global"
+  ],
+
+  // 文件关联 — 确保 .lua 使用 GLua
+  "files.associations": {
+    "*.lua": "lua"
+  },
+
+  // 编码和行尾
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+
+  // ── Garry's Mod Lua 扩展配置 ──
+  "glua.autoComplete": true,
+  "glua.diagnostics": true,
+  "glua.hover": true,
+  "glua.signatureHelp": true,
+  "glua.lintUnknownGlobals": false,
+  "cSpell.words": [
+    "xgui"
+  ]
+}

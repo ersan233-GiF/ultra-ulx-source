@@ -64,7 +64,7 @@ function ulx.regen( calling_ply, target_plys, interval, amount, should_stop )
 		else
 			timer.Create(tid, interval, 0, function()
 				if not v:IsValid() or not v:Alive() then timer.Remove(tid) return end
-				local newHp = math.min(v:Health() + amount, 2147483647)
+				local newHp = clampHP(v:Health() + amount)
 				v:SetHealth(newHp)
 			end)
 			table.insert(affected, v)
@@ -96,7 +96,7 @@ function ulx.armorregen( calling_ply, target_plys, interval, amount, should_stop
 		else
 			timer.Create(tid, interval, 0, function()
 				if not v:IsValid() or not v:Alive() then timer.Remove(tid) return end
-				v:SetArmor(math.min(v:Armor() + amount, 2147483647))
+				v:SetArmor(clampArmor(v:Armor() + amount))
 			end)
 			table.insert(affected, v)
 		end
@@ -116,6 +116,10 @@ function ulx.maxhp( calling_ply, amount )
 	SetGlobalInt("ulx_maxhp", amount)
 	if amount > 0 then
 		ulx.fancyLogAdmin(calling_ply, "#A 设置服务器全局生命上限为 #i", amount)
+		-- 立即钳制所有在线玩家
+		for _, p in ipairs(player.GetAll()) do
+			if IsValid(p) and p:Alive() and p:Health() > amount then p:SetHealth(amount) end
+		end
 	else
 		ulx.fancyLogAdmin(calling_ply, "#A 解除了服务器全局生命上限")
 	end
@@ -130,6 +134,9 @@ function ulx.maxarmor( calling_ply, amount )
 	SetGlobalInt("ulx_maxarmor", amount)
 	if amount > 0 then
 		ulx.fancyLogAdmin(calling_ply, "#A 设置服务器全局护甲上限为 #i", amount)
+		for _, p in ipairs(player.GetAll()) do
+			if IsValid(p) and p:Alive() and p:Armor() > amount then p:SetArmor(amount) end
+		end
 	else
 		ulx.fancyLogAdmin(calling_ply, "#A 解除了服务器全局护甲上限")
 	end
@@ -329,28 +336,29 @@ god:addParam{ type=ULib.cmds.BoolArg, invisible=true }
 god:defaultAccess( ULib.ACCESS_ADMIN )
 god:help( "给予目标无敌模式，!ungod 解除" )
 god:setOpposite( "ulx ungod", {_, _, true}, "!ungod" )
+-- 全局上限辅助函数
+local function clampHP( amount ) local m = GetGlobalInt("ulx_maxhp", 0); return m > 0 and math.min(amount, m) or amount end
+local function clampArmor( amount ) local m = GetGlobalInt("ulx_maxarmor", 0); return m > 0 and math.min(amount, m) or amount end
 function ulx.hp( calling_ply, target_plys, amount )
-	for i=1, #target_plys do
-		target_plys[ i ]:SetHealth( amount )
-	end
+	amount = clampHP(amount)
+	for i=1, #target_plys do target_plys[i]:SetHealth(amount) end
 	ulx.fancyLogAdmin( calling_ply, "#A 设置 #T 生命值为 #i", target_plys, amount )
 end
 local hp = ulx.command( CATEGORY_NAME, "ulx hp", ulx.hp, "!hp" )
 hp:addParam{ type=ULib.cmds.PlayersArg }
-hp:addParam{ type=ULib.cmds.NumArg, min=1, max=2147483647, hint="生命值 (最大21亿)", ULib.cmds.round }
+hp:addParam{ type=ULib.cmds.NumArg, min=1, max=2147483647, hint="生命值", ULib.cmds.round }
 hp:defaultAccess( ULib.ACCESS_ADMIN )
-hp:help( "设置目标的生命值" )
+hp:help( "设置目标的生命值 (受全局上限约束)" )
 function ulx.armor( calling_ply, target_plys, amount )
-	for i=1, #target_plys do
-		target_plys[ i ]:SetArmor( amount )
-	end
+	amount = clampArmor(amount)
+	for i=1, #target_plys do target_plys[i]:SetArmor(amount) end
 	ulx.fancyLogAdmin( calling_ply, "#A 设置 #T 护甲值为 #i", target_plys, amount )
 end
 local armor = ulx.command( CATEGORY_NAME, "ulx armor", ulx.armor, "!armor" )
 armor:addParam{ type=ULib.cmds.PlayersArg }
-armor:addParam{ type=ULib.cmds.NumArg, min=0, max=2147483647, hint="护甲值 (最大21亿)", ULib.cmds.round }
+armor:addParam{ type=ULib.cmds.NumArg, min=0, max=2147483647, hint="护甲值", ULib.cmds.round }
 armor:defaultAccess( ULib.ACCESS_ADMIN )
-armor:help( "设置目标的护甲值" )
+armor:help( "设置目标的护甲值 (受全局上限约束)" )
 function ulx.cloak( calling_ply, target_plys, amount, should_uncloak )
 	if not target_plys[ 1 ]:IsValid() then
 		Msg( "You are always invisible.\n" )
@@ -969,28 +977,6 @@ hook.Add( "PlayerDisconnected", "ULXFunCleanupTimers", function(ply)
 		timer.Remove(prefix .. eid)
 	end
 end, HOOK_MONITOR_HIGH)
--- 全局生命/护甲上限强制执行 (PlayerSpawn + 每0.5秒巡检)
-hook.Add( "PlayerSpawn", "ULXMaxHPArmor", function(ply)
-	timer.Simple(0.05, function()
-		if not IsValid(ply) then return end
-		local maxhp = GetGlobalInt("ulx_maxhp", 0)
-		if maxhp > 0 then ply:SetHealth(math.min(ply:Health(), maxhp)) end
-		local maxarmor = GetGlobalInt("ulx_maxarmor", 0)
-		if maxarmor > 0 then ply:SetArmor(math.min(ply:Armor(), maxarmor)) end
-	end)
-end, HOOK_MONITOR_HIGH)
--- 持续巡检: 防止医疗包/充电仪等绕过上限 (0.5秒间隔, 极低开销)
-timer.Create( "ULXMaxHPArmorCheck", 0.5, 0, function()
-	local maxhp = GetGlobalInt("ulx_maxhp", 0)
-	local maxarmor = GetGlobalInt("ulx_maxarmor", 0)
-	if maxhp <= 0 and maxarmor <= 0 then return end
-	for _, ply in ipairs(player.GetAll()) do
-		if IsValid(ply) and ply:Alive() then
-			if maxhp > 0 and ply:Health() > maxhp then ply:SetHealth(maxhp) end
-			if maxarmor > 0 and ply:Armor() > maxarmor then ply:SetArmor(maxarmor) end
-		end
-	end
-end)
 function ulx.stripweapons( calling_ply, target_plys )
 	for i=1, #target_plys do
 		target_plys[ i ]:StripWeapons()

@@ -250,7 +250,7 @@ function ulx.hp( calling_ply, target_plys, amount )
 end
 local hp = ulx.command( CATEGORY_NAME, "ulx hp", ulx.hp, "!hp" )
 hp:addParam{ type=ULib.cmds.PlayersArg }
-hp:addParam{ type=ULib.cmds.NumArg, min=1, max=2^32/2-1, hint="生命值", ULib.cmds.round }
+hp:addParam{ type=ULib.cmds.NumArg, min=1, max=2147483647, hint="生命值 (最大21亿)", ULib.cmds.round }
 hp:defaultAccess( ULib.ACCESS_ADMIN )
 hp:help( "设置目标的生命值" )
 function ulx.armor( calling_ply, target_plys, amount )
@@ -261,7 +261,7 @@ function ulx.armor( calling_ply, target_plys, amount )
 end
 local armor = ulx.command( CATEGORY_NAME, "ulx armor", ulx.armor, "!armor" )
 armor:addParam{ type=ULib.cmds.PlayersArg }
-armor:addParam{ type=ULib.cmds.NumArg, min=0, max=255, hint="护甲值", ULib.cmds.round }
+armor:addParam{ type=ULib.cmds.NumArg, min=0, max=2147483647, hint="护甲值 (最大21亿)", ULib.cmds.round }
 armor:defaultAccess( ULib.ACCESS_ADMIN )
 armor:help( "设置目标的护甲值" )
 function ulx.cloak( calling_ply, target_plys, amount, should_uncloak )

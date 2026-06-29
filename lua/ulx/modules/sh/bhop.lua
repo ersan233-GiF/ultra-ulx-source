@@ -28,37 +28,6 @@ if SERVER then
 			for i, cv in ipairs(BHOP_CVARS) do RunConsoleCommand(cv, savedCvars[cv] or BHOP_VALUES[i]) end
 		end
 	end)
-	local playerPhys = {}
-	local function savePhysics(ply)
-		local sid = ply:SteamID64()
-		playerPhys[sid] = playerPhys[sid] or {}
-		local p = playerPhys[sid]
-		p.run  = ply:GetRunSpeed()
-		p.walk = ply:GetWalkSpeed()
-		p.jump = ply:GetJumpPower()
-		p.grav = ply:GetGravity()
-		p.step = ply:GetStepSize()
-		p.maxspd = ply:GetMaxSpeed()
-	end
-	local function restorePhysics(ply)
-		local p = playerPhys[ply:SteamID64()]
-		if not p then return end
-		ply:SetRunSpeed(p.run)
-		ply:SetWalkSpeed(p.walk)
-		ply:SetJumpPower(p.jump)
-		ply:SetGravity(p.grav)
-		ply:SetStepSize(p.step)
-		ply:SetMaxSpeed(p.maxspd)
-		playerPhys[ply:SteamID64()] = nil
-	end
-	local function applyPhysics(ply)
-		ply:SetRunSpeed(250)
-		ply:SetWalkSpeed(250)
-		ply:SetJumpPower(290)
-		ply:SetGravity(1)
-		ply:SetStepSize(18)
-		ply:SetMaxSpeed(10000)
-	end
 	local bhopActive = {}
 	function ulx.bhop(calling_ply, target_plys, speedlimit, should_disable)
 		local active = not should_disable
@@ -67,20 +36,17 @@ if SERVER then
 			local sid = ply:SteamID64()
 			if active then
 				if bhopActive[sid] == nil then
-					savePhysics(ply)
 					bhopCount = bhopCount + 1
 					applyCvars()
 				end
 				bhopActive[sid] = speedlimit
-				applyPhysics(ply)
 				local hint = speedlimit > 0 and (" 限速=" .. speedlimit) or " 不限速"
 				ULib.tsayColor(ply, true, Color(100,255,100), "[BHop] 自动连跳已开启" .. hint .. "，按住空格即可跳跃，输入 !unbhop 可关闭")
 			else
 				if bhopActive[sid] ~= nil then
-					restorePhysics(ply)
 					bhopActive[sid] = nil
 					restoreCvars()
-					ULib.tsayColor(ply, true, Color(255,180,100), "[BHop] 自动连跳已关闭，移动参数已恢复")
+					ULib.tsayColor(ply, true, Color(255,180,100), "[BHop] 自动连跳已关闭，CVar 已恢复")
 				end
 			end
 			net.Start("ulx_bhop")
@@ -105,15 +71,12 @@ if SERVER then
 			local sid = p:SteamID64()
 			if a then
 				if bhopActive[sid] == nil then
-					savePhysics(p)
 					bhopCount = bhopCount + 1
 					applyCvars()
 				end
 				bhopActive[sid] = sl
-				applyPhysics(p)
 			else
 				if bhopActive[sid] ~= nil then
-					restorePhysics(p)
 					bhopActive[sid] = nil
 					restoreCvars()
 				end
@@ -181,20 +144,12 @@ if SERVER then
 		lastGround[ply] = onGround
 		lastVel[ply] = mv:GetVelocity()
 	end)
-	hook.Add("PlayerSpawn", "ULXBHopSpawn", function(ply)
-		if bhopActive[ply:SteamID64()] ~= nil then
-			timer.Simple(0.1, function()
-				if IsValid(ply) then applyPhysics(ply) end
-			end)
-		end
-	end)
 	hook.Add("PlayerDisconnected", "ULXBHopDisc", function(ply)
 		local sid = ply:SteamID64()
 		if bhopActive[sid] ~= nil then
 			restoreCvars()
 		end
 		bhopActive[sid] = nil
-		playerPhys[sid] = nil
 	end)
 else
 	local bhopActive = false

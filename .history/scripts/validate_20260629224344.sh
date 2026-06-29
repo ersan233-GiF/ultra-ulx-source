@@ -1,0 +1,110 @@
+#!/bin/bash
+# Ultra ULX — 自动语法验证脚本
+# 用法: bash scripts/validate.sh
+# 在提交或测试前运行，快速发现常见 GLua 错误
+set -e
+
+LUA_DIR="lua/ulx"
+ERRORS=0
+WARNINGS=0
+TOTAL=0
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+CYAN='\033[0;36m'
+NC='\033[0m'
+
+echo -e "${CYAN}========================================${NC}"
+echo -e "${CYAN}  Ultra ULX 代码验证工具${NC}"
+echo -e "${CYAN}========================================${NC}"
+echo ""
+
+# ── 检查1: 未闭合的 --[[ 块注释 ──
+echo -e "${CYAN}[1/6] 检查未闭合的块注释 (--[[ 无 ]])...${NC}"
+UNCLOSED=$(grep -rn "^--\[\[" "$LUA_DIR" --include="*.lua" | while IFS=: read f l _; do
+  # 简化检测：查找同一文件中后续是否有 ]]
+  awk -v start="$l" 'NR>=start && /\]\]/{found=1; exit} END{exit !found}' "$f" 2>/dev/null || echo "$f:$l"
+done)
+if [ -n "$UNCLOSED" ]; then
+  echo -e "${RED}  ✗ 发现未闭合的块注释:${NC}"
+  echo "$UNCLOSED"
+  ((ERRORS++))
+else
+  echo -e "${GREEN}  ✓ 通过${NC}"
+fi
+echo ""
+
+# ── 检查2: 残留的 ]]/[[ (无匹配的块注释) ──
+echo -e "${CYAN}[2/6] 检查孤立的 ]] 或 [[ ...${NC}"
+STRAY=$(grep -rn "^\]\]" "$LUA_DIR" --include="*.lua" || true)
+STRAY2=$(grep -rn "^\[\[$" "$LUA_DIR" --include="*.lua" || true)
+if [ -n "$STRAY" ]; then
+  echo -e "${RED}  ✗ 孤立的 ]]:${NC}"
+  echo "$STRAY"
+  ((ERRORS++))
+fi
+if [ -n "$STRAY2" ]; then
+  echo -e "${YELLOW}  ⚠ 孤立的 [[ (可能是多行字符串)${NC}"
+  echo "$STRAY2"
+  ((WARNINGS++))
+fi
+[ -z "$STRAY" ] && [ -z "$STRAY2" ] && echo -e "${GREEN}  ✓ 通过${NC}"
+echo ""
+
+# ── 检查3: 硬编码旧版本号 ──
+echo -e "${CYAN}[3/6] 检查硬编码旧版本号 (v2.69/2.70/2.71)...${NC}"
+OLDVER=$(grep -rn "v2\.6[0-9]\|v2\.7[0-2]" "$LUA_DIR" --include="*.lua" | grep -v "\.history" || true)
+if [ -n "$OLDVER" ]; then
+  echo -e "${YELLOW}  ⚠ 可能残留旧版本号:${NC}"
+  echo "$OLDVER"
+  ((WARNINGS++))
+else
+  echo -e "${GREEN}  ✓ 通过${NC}"
+fi
+echo ""
+
+# ── 检查4: 英文 hardcoded 字符串 (可能漏翻译) ──
+echo -e "${CYAN}[4/6] 检查可能的英文字符串残留...${NC}"
+EN_STR=$(grep -rn '"[A-Z][a-z]\{3,\} [a-z]\{3,\} [a-z]\{3,\}' "$LUA_DIR" --include="*.lua" | grep -v "\.history" | grep -v "/language/" | grep -v "http" | grep -v "steamid\|SteamID\|SQL\|RGB\|URL\|NPC\|HUD\|MOTD\|RPC\|GUI\|CVAR\|BHop" | head -10 || true)
+if [ -n "$EN_STR" ]; then
+  echo -e "${YELLOW}  ⚠ 可能的英文UI字符串:${NC}"
+  echo "$EN_STR"
+  ((WARNINGS++))
+else
+  echo -e "${GREEN}  ✓ 通过${NC}"
+fi
+echo ""
+
+# ── 检查5: if SERVER/CLIENT 包裹缺失 ──
+echo -e "${CYAN}[5/6] 检查 net/util.AddNetworkString 是否在 if SERVER 块内...${NC}"
+NET_NO_GUARD=$(grep -rn "AddNetworkString\|util.AddNetworkString" "$LUA_DIR" --include="*.lua" -B3 | grep -v "if SERVER" | grep -v "\.history" | grep "AddNetworkString" || true)
+if [ -n "$NET_NO_GUARD" ]; then
+  echo -e "${YELLOW}  ⚠ AddNetworkString 可能缺少 SERVER 守卫:${NC}"
+  echo "$NET_NO_GUARD"
+  ((WARNINGS++))
+else
+  echo -e "${GREEN}  ✓ 通过${NC}"
+fi
+echo ""
+
+# ── 检查6: 文件统计 ──
+echo -e "${CYAN}[6/6] 文件统计...${NC}"
+TOTAL=$(find "$LUA_DIR" -name "*.lua" ! -path "*/.history/*" | wc -l)
+echo -e "  总文件数: ${TOTAL}"
+echo -e "${GREEN}  ✓ 完成${NC}"
+echo ""
+
+# ── 汇总 ──
+echo -e "${CYAN}========================================${NC}"
+if [ $ERRORS -eq 0 ] && [ $WARNINGS -eq 0 ]; then
+  echo -e "${GREEN}  ✓ 全部通过 — 0 错误, 0 警告${NC}"
+elif [ $ERRORS -eq 0 ]; then
+  echo -e "${YELLOW}  ⚠ ${WARNINGS} 个警告 (可忽略)${NC}"
+else
+  echo -e "${RED}  ✗ ${ERRORS} 个错误, ${WARNINGS} 个警告${NC}"
+  echo -e "${RED}  请在提交前修复错误!${NC}"
+fi
+echo -e "${CYAN}========================================${NC}"
+
+exit $ERRORS

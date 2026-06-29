@@ -41,114 +41,65 @@ if SERVER then
 	end
 	ULib.ucl.registerAccess( "xgui_manageitems", "admin", "允许在 XGUI 中使用道具管理面板。", "XGUI" )
 end
-local persistent_items = {
-	{ class = "weapon_crowbar",     name = "撬棍",       cat = "武器" },
-	{ class = "weapon_pistol",      name = "手枪",       cat = "武器" },
-	{ class = "weapon_357",         name = "左轮",       cat = "武器" },
-	{ class = "weapon_smg1",        name = "SMG",        cat = "武器" },
-	{ class = "weapon_ar2",         name = "AR2步枪",    cat = "武器" },
-	{ class = "weapon_shotgun",     name = "霰弹枪",     cat = "武器" },
-	{ class = "weapon_crossbow",    name = "弩",         cat = "武器" },
-	{ class = "weapon_rpg",         name = "RPG",        cat = "武器" },
-	{ class = "weapon_frag",        name = "手雷",       cat = "武器" },
-	{ class = "weapon_slam",        name = "SLAM地雷",   cat = "武器" },
-	{ class = "weapon_stunstick",   name = "电棍",       cat = "武器" },
-	{ class = "weapon_bugbait",     name = "虫饵",       cat = "武器" },
-	{ class = "weapon_physcannon",  name = "重力枪",     cat = "武器" },
-	{ class = "weapon_physgun",     name = "物理枪",     cat = "武器" },
-	{ class = "weapon_alyxgun",     name = "Alyx手枪",   cat = "武器" },
-	{ class = "weapon_annabelle",   name = "Annabelle",  cat = "武器" },
-	{ class = "weapon_striderbuster", name = "三角机甲克星", cat = "武器" },
-	{ class = "weapon_deagle",      name = "沙漠之鹰",   cat = "CSS武器" },
-	{ class = "weapon_elite",       name = "双持贝雷塔", cat = "CSS武器" },
-	{ class = "weapon_fiveseven",   name = "FN57",        cat = "CSS武器" },
-	{ class = "weapon_glock",       name = "格洛克",      cat = "CSS武器" },
-	{ class = "weapon_usp",         name = "USP消音版",   cat = "CSS武器" },
-	{ class = "weapon_p228",        name = "P228",        cat = "CSS武器" },
-	{ class = "weapon_m3",          name = "M3霰弹枪",    cat = "CSS武器" },
-	{ class = "weapon_mac10",       name = "MAC-10",      cat = "CSS武器" },
-	{ class = "weapon_mp5navy",     name = "MP5海军",     cat = "CSS武器" },
-	{ class = "weapon_p90",         name = "P90",         cat = "CSS武器" },
-	{ class = "weapon_tmp",         name = "TMP",         cat = "CSS武器" },
-	{ class = "weapon_ump45",       name = "UMP45",       cat = "CSS武器" },
-	{ class = "weapon_ak47",        name = "AK-47",       cat = "CSS武器" },
-	{ class = "weapon_aug",         name = "AUG",         cat = "CSS武器" },
-	{ class = "weapon_famas",       name = "FAMAS",       cat = "CSS武器" },
-	{ class = "weapon_galil",       name = "Galil",       cat = "CSS武器" },
-	{ class = "weapon_m4a1",        name = "M4A1消音版",  cat = "CSS武器" },
-	{ class = "weapon_sg552",       name = "SG552",       cat = "CSS武器" },
-	{ class = "weapon_awp",         name = "AWP",         cat = "CSS武器" },
-	{ class = "weapon_g3sg1",       name = "G3SG1",       cat = "CSS武器" },
-	{ class = "weapon_scout",       name = "Scout",       cat = "CSS武器" },
-	{ class = "weapon_sg550",       name = "SG550",       cat = "CSS武器" },
-	{ class = "weapon_m249",        name = "M249",        cat = "CSS武器" },
-	{ class = "gmod_tool",          name = "工具枪",     cat = "工具" },
-	{ class = "gmod_camera",        name = "相机",       cat = "工具" },
-	{ class = "prop_physics",       name = "物理道具",     cat = "道具" },
-	{ class = "prop_dynamic",       name = "动态道具",     cat = "道具" },
-	{ class = "prop_ragdoll",       name = "布娃娃",       cat = "道具" },
-	{ class = "item_suit",          name = "防护服",       cat = "道具" },
-	{ class = "item_healthkit",     name = "医疗包",       cat = "道具" },
-	{ class = "item_healthvial",    name = "医疗瓶",       cat = "道具" },
-	{ class = "item_healthcharger", name = "生命恢复仪",   cat = "道具" },
-	{ class = "item_battery",       name = "电池",         cat = "道具" },
-	{ class = "item_suitcharger",   name = "防护服充电仪", cat = "道具" },
-	{ class = "combine_mine",            name = "联合军跳雷",   cat = "道具" },
-	{ class = "combine_mine_resistance", name = "反抗军跳雷",   cat = "道具" },
-	{ class = "grenade_helicopter",      name = "直升机炸弹",   cat = "道具" },
-	{ class = "sent_ball",               name = "弹力球",       cat = "道具" },
-	{ class = "item_box_buckshot",        name = "霰弹弹药箱",   cat = "道具" },
-	{ class = "prop_vehicle_prisoner_pod",  name = "办公室座椅",   cat = "座椅", model = "models/props_c17/FurnitureChair001a.mdl", vkey = "Chair_Office1" },
-	{ class = "prop_vehicle_prisoner_pod",  name = "真皮办公椅",   cat = "座椅", model = "models/props_c17/FurnitureChair002a.mdl", vkey = "Chair_Office2" },
-	{ class = "prop_vehicle_prisoner_pod",  name = "铁质凳子",     cat = "座椅", model = "models/props_c17/FurnitureChair003a.mdl", vkey = "Chair_Plastic" },
-	{ class = "prop_vehicle_prisoner_pod",  name = "木质凳子",     cat = "座椅", model = "models/props_c17/FurnitureChair004a.mdl", vkey = "Chair_Wood" },
-	{ class = "prop_vehicle_prisoner_pod",  name = "汽艇座椅",     cat = "座椅", model = "models/nova/airboat_seat.mdl",            vkey = "Seat_Airboat" },
-	{ class = "prop_vehicle_prisoner_pod",  name = "老爷车座椅",   cat = "座椅", model = "models/nova/jalopy_seat.mdl",            vkey = "Seat_Jalopy" },
-	{ class = "prop_vehicle_prisoner_pod",  name = "吉普车座椅",   cat = "座椅", model = "models/nova/jeep_seat.mdl",              vkey = "Seat_Jeep" },
-	{ class = "prop_vehicle_jeep_old",      name = "老爷车",     cat = "载具" },
-	{ class = "prop_vehicle_jeep",          name = "吉普车",     cat = "载具" },
-	{ class = "prop_vehicle_airboat",      name = "汽艇",       cat = "载具" },
-	{ class = "prop_vehicle_prisoner_pod", name = "囚犯舱",     cat = "载具" },
-	{ class = "prop_vehicle_apc",          name = "装甲战车",   cat = "载具" },
-	{ class = "item_ammo_pistol",           name = "手枪弹药",     cat = "弹药" },
-	{ class = "item_ammo_pistol_large",     name = "手枪弹药(大)", cat = "弹药" },
-	{ class = "item_ammo_357",              name = "左轮弹药",     cat = "弹药" },
-	{ class = "item_ammo_357_large",        name = "左轮弹药(大)", cat = "弹药" },
-	{ class = "item_ammo_smg1",             name = "SMG弹药",      cat = "弹药" },
-	{ class = "item_ammo_smg1_large",       name = "SMG弹药(大)",  cat = "弹药" },
-	{ class = "item_ammo_ar2",              name = "AR2弹药",      cat = "弹药" },
-	{ class = "item_ammo_ar2_large",        name = "AR2弹药(大)",  cat = "弹药" },
-	{ class = "item_ammo_ar2_altfire",      name = "AR2能量球",    cat = "弹药" },
-	{ class = "item_ammo_smg1_grenade",     name = "SMG榴弹",      cat = "弹药" },
-	{ class = "item_ammo_buckshot",         name = "霰弹弹药",     cat = "弹药" },
-	{ class = "item_ammo_crossbow",         name = "弩箭",         cat = "弹药" },
-	{ class = "item_rpg_round",             name = "RPG火箭弹",    cat = "弹药" },
-	{ class = "weapon_flechettegun",        name = "钢茅枪",       cat = "武器", access = "superadmin" },
-	{ class = "weapon_medkit",              name = "医疗包",       cat = "道具", access = "superadmin" },
-	{ class = "manhack_welder",             name = "飞锯枪",       cat = "武器", access = "superadmin" },
-	{ class = "weapon_spraypatterncreator", name = "喷漆图案器",   cat = "工具", access = "superadmin" },
-}
-local itemAccess = {}
-for _, it in ipairs( persistent_items ) do
-	if it.access then
-		itemAccess[ it.class ] = it.access
+
+-- 从热检测注册表自动生成（替代旧硬编码 persistent_items）
+local function buildPersistentItems()
+	local items = {}
+	for _, cat in ipairs(ulx.itemOrder) do
+		for _, it in ipairs(ulx.itemRegistry[cat] or {}) do
+			table.insert(items, {
+				class  = it.class,
+				name   = it.n or it.name,
+				cat    = cat,
+				type   = it.t or it.type,
+				access = it.a or it.access,
+				model  = it.model,
+				vkey   = it.k or it.vkey,
+			})
+		end
 	end
+	return items
 end
+
+-- 权限快速索引（从注册表构建）
+local function buildItemAccess()
+	local acc = {}
+	for _, cat in ipairs(ulx.itemOrder) do
+		for _, it in ipairs(ulx.itemRegistry[cat] or {}) do
+			local a = it.a or it.access
+			if a and it.class then
+				acc[it.class] = a
+			end
+		end
+	end
+	return acc
+end
+
+local function getPersistentItems()
+	-- 每次调用重新生成，确保热检测结果实时
+	return buildPersistentItems()
+end
+
 function ulx.getAvailableItems( ply )
+	local items = getPersistentItems()
 	if ply and ply:IsValid() then
+		local access = buildItemAccess()
 		local filtered = {}
-		for _, it in ipairs( persistent_items ) do
-			if not it.access or ply:query( it.access ) then
-				table.insert( filtered, it )
+		for _, it in ipairs(items) do
+			local required = access[it.class]
+			if not required or ply:query(required) then
+				table.insert(filtered, it)
 			end
 		end
 		return filtered
 	end
-	return persistent_items
+	return items
 end
+
 local function checkItemAccess( ply, classname )
-	local required = itemAccess[ classname ]
-	if required and not ply:query( required ) then
+	local acc = buildItemAccess()
+	local required = acc[classname]
+	if required and not ply:query(required) then
 		ULib.tsayError( ply, "你没有使用该管理道具的权限。", true )
 		return false
 	end

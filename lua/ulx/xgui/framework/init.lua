@@ -109,48 +109,40 @@ function xgui.buildTabs()
 		if not IsValid(lp) then return end
 		if not (ULib.ucl and ULib.ucl.authed and ULib.ucl.authed[lp:UniqueID()]) then return end
 	end
-	local activetab = nil
-	if xgui.base:GetActiveTab() then activetab = xgui.base:GetActiveTab():GetValue() end
-	local activesettingstab = nil
-	if xgui.settings_tabs:GetActiveTab() then activesettingstab = xgui.settings_tabs:GetActiveTab():GetValue() end
+	local activetab = xgui.base:GetActiveTab() and xgui.base:GetActiveTab():GetValue()
+	local activesettingstab = xgui.settings_tabs:GetActiveTab() and xgui.settings_tabs:GetActiveTab():GetValue()
+
+	-- 刷新模块翻译
 	for _, list in ipairs({ xgui.modules.tab, xgui.modules.setting, xgui.modules.submodule }) do
 		for _, m in ipairs( list ) do
 			m.displayName = ULib.ulx_lang and ULib.ulx_lang.T( "tab_" .. m.name ) or m.name
 		end
 	end
-	xgui.base:Clear()
-	for _, modname in ipairs( xgui.settings.moduleOrder ) do
-		for _, m in ipairs( xgui.modules.tab ) do
-			if m.name == modname then
-				xgui.layout.addCloseButton( m.panel )
-				if LocalPlayer():query( m.access ) then
-					xgui.base:AddSheet( m.displayName, m.panel, m.icon, false, false, m.tooltip )
-					if xgui.base.Items and #xgui.base.Items > 0 then
-						m.tabpanel = xgui.base.Items[#xgui.base.Items].Tab
+
+	-- 通用标签构建 (base + settings 去重)
+	local function buildSheet( sheet, moduleList, orderList, addCloseBtn )
+		sheet:Clear()
+		for _, modname in ipairs( orderList ) do
+			for _, m in ipairs( moduleList ) do
+				if m.name == modname then
+					if addCloseBtn then xgui.layout.addCloseButton( m.panel ) end
+					if LocalPlayer():query( m.access ) then
+						sheet:AddSheet( m.displayName, m.panel, m.icon, false, false, m.tooltip )
+						if sheet.Items and #sheet.Items > 0 then
+							m.tabpanel = sheet.Items[#sheet.Items].Tab
+						end
+					else
+						m.tabpanel = nil
+						m.panel:SetParent( xgui.null )
 					end
-				else
-					m.tabpanel = nil
-					m.panel:SetParent( xgui.null )
 				end
 			end
 		end
 	end
-	xgui.settings_tabs:Clear()
-	for _, modname in ipairs( xgui.settings.settingOrder ) do
-		for _, m in ipairs( xgui.modules.setting ) do
-			if m.name == modname then
-				if LocalPlayer():query( m.access ) then
-					xgui.settings_tabs:AddSheet( m.displayName, m.panel, m.icon, false, false, m.tooltip )
-					if xgui.settings_tabs.Items and #xgui.settings_tabs.Items > 0 then
-						m.tabpanel = xgui.settings_tabs.Items[#xgui.settings_tabs.Items].Tab
-					end
-				else
-					m.tabpanel = nil
-					m.panel:SetParent( xgui.null )
-				end
-			end
-		end
-	end
+	buildSheet( xgui.base, xgui.modules.tab, xgui.settings.moduleOrder, true )
+	buildSheet( xgui.settings_tabs, xgui.modules.setting, xgui.settings.settingOrder, false )
+
+	-- autocomplete
 	xgui.tabcompletes = {}
 	xgui.ulxmenucompletes = {}
 	for _, list in ipairs({ xgui.modules.tab, xgui.modules.setting }) do
@@ -161,6 +153,7 @@ function xgui.buildTabs()
 	end
 	table.sort( xgui.tabcompletes )
 	table.sort( xgui.ulxmenucompletes )
+
 	local function restoreActiveTab( sheet, prevTab, items )
 		if prevTab and items then
 			for _, v in pairs( items ) do

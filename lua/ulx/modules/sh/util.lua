@@ -1,23 +1,15 @@
 local CATEGORY_NAME = "工具"
 function ulx.who( calling_ply, steamid )
 	if not steamid or steamid == "" then
-		ULib.console( calling_ply, "ID Name                            Group" )
-		local players = player.GetAll()
-		for _, player in ipairs( players ) do
-			local id = tostring( player:UserID() )
-			local nick = utf8.force( player:Nick() )
-			local text = string.format( "%i%s %s%s ", id, string.rep( " ", 2 - id:len() ), nick, string.rep( " ", 31 - utf8.len( nick ) ) )
-			text = text .. player:GetUserGroup()
-			ULib.console( calling_ply, text )
+		ULib.console( calling_ply, "ID  Name                            Group" )
+		for _, p in ipairs( player.GetAll() ) do
+			ULib.console( calling_ply, string.format( "%i  %-31s %s", p:UserID(), utf8.force( p:Nick() ), p:GetUserGroup() ) )
 		end
 	else
-		local data = ULib.ucl.getUserInfoFromID( steamid )
-		if not data then
-			ULib.console( calling_ply, "未找到该 ID 的信息" )
+		local d = ULib.ucl.getUserInfoFromID( steamid )
+		if not d then ULib.console( calling_ply, "未找到该 ID 的信息" )
 		else
-			ULib.console( calling_ply, "   ID: " .. steamid )
-			ULib.console( calling_ply, " Name: " .. data.name )
-			ULib.console( calling_ply, "Group: " .. data.group )
+			ULib.console( calling_ply, string.format( "   ID: %s\n Name: %s\nGroup: %s", steamid, d.name, d.group ) )
 		end
 	end
 end
@@ -26,10 +18,8 @@ who:addParam{ type=ULib.cmds.StringArg, hint="SteamID", ULib.cmds.optional }
 who:defaultAccess( ULib.ACCESS_ALL )
 who:help( "查看当前在线用户的信息." )
 function ulx.versionCmd( calling_ply )
-	local vStr = ulx.VERSION_STR or (ulx.version and string.format("v%.2f", ulx.version)) or "v3.81"
-	ULib.tsay( calling_ply, "Ultra ULX " .. vStr, true )
-	ULib.tsay( calling_ply, "ULX " .. ULib.pluginVersionStr("ULX") .. " (兼容层)", true )
-	ULib.tsay( calling_ply, "ULib " .. ULib.pluginVersionStr("ULib"), true )
+	local v = ulx.VERSION_STR or (ulx.version and string.format("v%.2f", ulx.version)) or "v3.81"
+	ULib.tsay( calling_ply, string.format( "Ultra ULX %s | ULX %s | ULib %s", v, ULib.pluginVersionStr("ULX"), ULib.pluginVersionStr("ULib") ), true )
 end
 local version = ulx.command( CATEGORY_NAME, "ulx version", ulx.versionCmd, "!version" )
 version:defaultAccess( ULib.ACCESS_ALL )

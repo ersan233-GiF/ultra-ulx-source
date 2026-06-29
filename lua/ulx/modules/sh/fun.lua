@@ -83,6 +83,61 @@ regen:addParam{ type=ULib.cmds.NumArg, min=1, max=2147483647, default=10, hint="
 regen:defaultAccess( ULib.ACCESS_ADMIN )
 regen:help( "目标每X秒自动回复Y血量, !unregen 停止" )
 regen:setOpposite( "ulx unregen", {_, _, _, _, true}, "!unregen" )
+-- 自动护甲回复
+function ulx.armorregen( calling_ply, target_plys, interval, amount, should_stop )
+	if interval and interval <= 0 then should_stop = true end
+	interval = interval or 1
+	amount = amount or 10
+	local affected = {}
+	for _, v in ipairs(target_plys) do
+		local tid = "ulxArmorRegen_" .. v:EntIndex()
+		timer.Remove(tid)
+		if should_stop then table.insert(affected, v)
+		else
+			timer.Create(tid, interval, 0, function()
+				if not v:IsValid() or not v:Alive() then timer.Remove(tid) return end
+				v:SetArmor(math.min(v:Armor() + amount, 2147483647))
+			end)
+			table.insert(affected, v)
+		end
+	end
+	ulx.fancyLogAdmin(calling_ply, should_stop and "#A 停止了 #T 的自动护甲回复" or "#A 对 #T 开启了自动护甲回复 (每 #i 秒 + #i)", affected, interval, amount)
+end
+local armorregen = ulx.command( CATEGORY_NAME, "ulx armorregen", ulx.armorregen, "!armorregen" )
+armorregen:addParam{ type=ULib.cmds.PlayersArg }
+armorregen:addParam{ type=ULib.cmds.NumArg, min=0.1, max=3600, default=1, hint="间隔(秒)", ULib.cmds.optional }
+armorregen:addParam{ type=ULib.cmds.NumArg, min=1, max=2147483647, default=10, hint="回复量", ULib.cmds.round, ULib.cmds.optional }
+armorregen:defaultAccess( ULib.ACCESS_ADMIN )
+armorregen:help( "目标每X秒自动回复Y护甲值, !unarmorregen 停止" )
+armorregen:setOpposite( "ulx unarmorregen", {_, _, _, _, true}, "!unarmorregen" )
+-- 全局生命上限
+function ulx.maxhp( calling_ply, amount )
+	amount = math.Clamp(amount or 0, 0, 2147483647)
+	SetGlobalInt("ulx_maxhp", amount)
+	if amount > 0 then
+		ulx.fancyLogAdmin(calling_ply, "#A 设置服务器全局生命上限为 #i", amount)
+	else
+		ulx.fancyLogAdmin(calling_ply, "#A 解除了服务器全局生命上限")
+	end
+end
+local maxhp = ulx.command( CATEGORY_NAME, "ulx maxhp", ulx.maxhp, nil, false, false, true )
+maxhp:addParam{ type=ULib.cmds.NumArg, min=0, max=2147483647, default=0, hint="上限(0=无限制)", ULib.cmds.round }
+maxhp:defaultAccess( ULib.ACCESS_SUPERADMIN )
+maxhp:help( "设置服务器全局生命上限, 0=无限制" )
+-- 全局护甲上限
+function ulx.maxarmor( calling_ply, amount )
+	amount = math.Clamp(amount or 0, 0, 2147483647)
+	SetGlobalInt("ulx_maxarmor", amount)
+	if amount > 0 then
+		ulx.fancyLogAdmin(calling_ply, "#A 设置服务器全局护甲上限为 #i", amount)
+	else
+		ulx.fancyLogAdmin(calling_ply, "#A 解除了服务器全局护甲上限")
+	end
+end
+local maxarmor = ulx.command( CATEGORY_NAME, "ulx maxarmor", ulx.maxarmor, nil, false, false, true )
+maxarmor:addParam{ type=ULib.cmds.NumArg, min=0, max=2147483647, default=0, hint="上限(0=无限制)", ULib.cmds.round }
+maxarmor:defaultAccess( ULib.ACCESS_SUPERADMIN )
+maxarmor:help( "设置服务器全局护甲上限, 0=无限制" )
 function ulx.slay( calling_ply, target_plys )
 	local affected_plys = {}
 	for i=1, #target_plys do
@@ -907,12 +962,22 @@ local function maulDisconnectedCheck( ply )
 	checkMaulDeath( ply )
 end
 hook.Add( "PlayerDisconnected", "ULXMaulDisconnectedCheck", maulDisconnectedCheck, HOOK_MONITOR_HIGH )
--- 清理所有娱乐模块的玩家 timer (regen/whip/blind/jail等)
+-- 清理所有娱乐模块的玩家 timer (regen/whip/blind/jail/armorregen等)
 hook.Add( "PlayerDisconnected", "ULXFunCleanupTimers", function(ply)
 	local eid = ply:EntIndex()
-	for _, prefix in ipairs({"ulxRegen_","ulxWhip_","ulxBlind_","ulxJail_"}) do
+	for _, prefix in ipairs({"ulxRegen_","ulxArmorRegen_","ulxWhip_","ulxBlind_","ulxJail_"}) do
 		timer.Remove(prefix .. eid)
 	end
+end, HOOK_MONITOR_HIGH)
+-- 全局生命/护甲上限强制执行
+hook.Add( "PlayerSpawn", "ULXMaxHPArmor", function(ply)
+	timer.Simple(0.05, function()
+		if not IsValid(ply) then return end
+		local maxhp = GetGlobalInt("ulx_maxhp", 0)
+		if maxhp > 0 then ply:SetHealth(math.min(ply:Health(), maxhp)) end
+		local maxarmor = GetGlobalInt("ulx_maxarmor", 0)
+		if maxarmor > 0 then ply:SetArmor(math.min(ply:Armor(), maxarmor)) end
+	end)
 end, HOOK_MONITOR_HIGH)
 function ulx.stripweapons( calling_ply, target_plys )
 	for i=1, #target_plys do

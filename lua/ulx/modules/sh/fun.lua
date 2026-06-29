@@ -51,6 +51,38 @@ whip:addParam{ type=ULib.cmds.NumArg, min=0, default=0, hint="伤害值", ULib.c
 whip:defaultAccess( ULib.ACCESS_ADMIN )
 whip:help( "连续扇目标指定次数，!unwhip 停止" )
 whip:setOpposite( "ulx unwhip", {_, _, 0}, "!unwhip" )
+function ulx.regen( calling_ply, target_plys, interval, amount, should_stop )
+	if interval and interval <= 0 then should_stop = true end
+	interval = interval or 1
+	amount = amount or 10
+	local affected = {}
+	for _, v in ipairs(target_plys) do
+		local tid = "ulxRegen_" .. v:EntIndex()
+		timer.Remove(tid)
+		if should_stop then
+			table.insert(affected, v)
+		else
+			timer.Create(tid, interval, 0, function()
+				if not v:IsValid() or not v:Alive() then timer.Remove(tid) return end
+				local newHp = math.min(v:Health() + amount, 2147483647)
+				v:SetHealth(newHp)
+			end)
+			table.insert(affected, v)
+		end
+	end
+	if should_stop then
+		ulx.fancyLogAdmin(calling_ply, "#A 停止了 #T 的自动回血", affected)
+	else
+		ulx.fancyLogAdmin(calling_ply, "#A 对 #T 开启了自动回血 (每 #i 秒回复 #i HP)", affected, interval, amount)
+	end
+end
+local regen = ulx.command( CATEGORY_NAME, "ulx regen", ulx.regen, "!regen" )
+regen:addParam{ type=ULib.cmds.PlayersArg }
+regen:addParam{ type=ULib.cmds.NumArg, min=0.1, max=3600, default=1, hint="间隔(秒)", ULib.cmds.optional }
+regen:addParam{ type=ULib.cmds.NumArg, min=1, max=2147483647, default=10, hint="回复量", ULib.cmds.round, ULib.cmds.optional }
+regen:defaultAccess( ULib.ACCESS_ADMIN )
+regen:help( "目标每X秒自动回复Y血量, !unregen 停止" )
+regen:setOpposite( "ulx unregen", {_, _, _, _, true}, "!unregen" )
 function ulx.slay( calling_ply, target_plys )
 	local affected_plys = {}
 	for i=1, #target_plys do
@@ -875,6 +907,13 @@ local function maulDisconnectedCheck( ply )
 	checkMaulDeath( ply )
 end
 hook.Add( "PlayerDisconnected", "ULXMaulDisconnectedCheck", maulDisconnectedCheck, HOOK_MONITOR_HIGH )
+-- 清理所有娱乐模块的玩家 timer (regen/whip/blind/jail等)
+hook.Add( "PlayerDisconnected", "ULXFunCleanupTimers", function(ply)
+	local eid = ply:EntIndex()
+	for _, prefix in ipairs({"ulxRegen_","ulxWhip_","ulxBlind_","ulxJail_"}) do
+		timer.Remove(prefix .. eid)
+	end
+end, HOOK_MONITOR_HIGH)
 function ulx.stripweapons( calling_ply, target_plys )
 	for i=1, #target_plys do
 		target_plys[ i ]:StripWeapons()

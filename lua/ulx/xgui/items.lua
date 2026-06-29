@@ -228,7 +228,7 @@ function items.refresh()
 	local lp = LocalPlayer()
 	for _, catname in ipairs( ulx.itemOrder ) do
 		local data = ulx.itemRegistry[catname]
-		if data then
+		if data and #data > 0 then
 			local visibleItems = {}
 			local hasAny = false
 			for _, it in ipairs( data ) do

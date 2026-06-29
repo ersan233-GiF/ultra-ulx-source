@@ -15,7 +15,9 @@ local function isGameMounted( gameName )
 	local ok, games = pcall(engine.GetGames)
 	if ok and games and type(games) == "table" then
 		for _, g in ipairs(games) do
-			if g:lower() == gameName:lower() then
+			-- engine.GetGames() may return strings or {name=..., title=...} tables
+			local name = type(g) == "table" and (g.name or g.title or g.folder or "") or tostring(g)
+			if name:lower() == gameName:lower() then
 				mountCache[gameName] = true; return true
 			end
 		end
@@ -53,23 +55,28 @@ end
 function ulx.registerItems( items, category, opts )
 	if not items or #items == 0 then return end
 	opts = opts or {}
-	if not ulx.itemRegistry[category] then
-		ulx.itemRegistry[category] = {}
-		table.insert(ulx.itemOrder, category)
-	end
+	-- 先检测再注册分类（防止空分类污染 itemOrder）
 	local reg, skip = 0, 0
+	local pass = {}
 	for _, it in ipairs(items) do
 		if opts.mounts and not it.mounts then it.mounts = opts.mounts end
 		if not isItemAvailable(it) then skip = skip + 1
 		else
 			it.category = category; it.c = it.class; it.n = it.name
 			it.t = it.type; it.a = it.access; it.k = it.vkey
-			table.insert(ulx.itemRegistry[category], it)
-			if it.class then ulx._itemIndex[it.class] = it end
+			pass[#pass + 1] = it
 			reg = reg + 1
 		end
 	end
 	if reg > 0 then
+		if not ulx.itemRegistry[category] then
+			ulx.itemRegistry[category] = {}
+			table.insert(ulx.itemOrder, category)
+		end
+		for _, it in ipairs(pass) do
+			table.insert(ulx.itemRegistry[category], it)
+			if it.class then ulx._itemIndex[it.class] = it end
+		end
 		local extra = skip > 0 and (" | 热检测跳过 " .. skip .. " 项(需挂载对应游戏)") or ""
 		Msg("[ULX] 道具 [" .. category .. "] 已注册 " .. reg .. " 项" .. extra .. "\n")
 	elseif skip > 0 then

@@ -2,14 +2,19 @@
 	Title: Utilities
 	Some client-side utilties
 ]]
--- RPC function namespace whitelist: allow safe namespaces (ULib/ulx/xgui/hook)
+-- RPC 命名空间白名单 + 精确函数名
 local RPC_WHITELIST_NAMESPACES = {
 	"ulx.", "ULib.", "xgui.", "hook.", "net.", "timer.",
 	"chat.", "surface.", "draw.", "vgui.", "input.", "gui.",
 }
+-- 无命名空间前缀的全局函数（精确匹配）
+local RPC_EXACT_ALLOW = {
+	["authPlayerIfReady"] = true,
+}
 
 local function isRpcAllowed(fn_string)
 	if not fn_string then return false end
+	if RPC_EXACT_ALLOW[fn_string] then return true end
 	for _, ns in ipairs(RPC_WHITELIST_NAMESPACES) do
 		if fn_string:sub(1, #ns) == ns then return true end
 	end

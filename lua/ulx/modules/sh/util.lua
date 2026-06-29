@@ -13,7 +13,7 @@ function ulx.who( calling_ply, steamid )
 	else
 		local data = ULib.ucl.getUserInfoFromID( steamid )
 		if not data then
-			ULib.console( calling_ply, "No information for provided id exists" )
+			ULib.console( calling_ply, "未找到该 ID 的信息" )
 		else
 			ULib.console( calling_ply, "   ID: " .. steamid )
 			ULib.console( calling_ply, " Name: " .. data.name )
@@ -26,7 +26,8 @@ who:addParam{ type=ULib.cmds.StringArg, hint="SteamID", ULib.cmds.optional }
 who:defaultAccess( ULib.ACCESS_ALL )
 who:help( "查看当前在线用户的信息." )
 function ulx.versionCmd( calling_ply )
-	ULib.tsay( calling_ply, "Ultra ULX " .. ( ulx.VERSION_STR or "v2.69.1" ), true )
+	local vStr = ulx.VERSION_STR or (ulx.version and string.format("v%.2f", ulx.version)) or "v3.81"
+	ULib.tsay( calling_ply, "Ultra ULX " .. vStr, true )
 	ULib.tsay( calling_ply, "ULX " .. ULib.pluginVersionStr("ULX") .. " (兼容层)", true )
 	ULib.tsay( calling_ply, "ULib " .. ULib.pluginVersionStr("ULib"), true )
 end
@@ -35,9 +36,9 @@ version:defaultAccess( ULib.ACCESS_ALL )
 version:help( "查看版本信息." )
 function ulx.map( calling_ply, map, gamemode )
 	if not gamemode or gamemode == "" then
-		ulx.fancyLogAdmin( calling_ply, "#A changed the map to #s", map )
+		ulx.fancyLogAdmin( calling_ply, "#A 更换地图为 #s", map )
 	else
-		ulx.fancyLogAdmin( calling_ply, "#A changed the map to #s with gamemode #s", map, gamemode )
+		ulx.fancyLogAdmin( calling_ply, "#A 更换地图为 #s (模式: #s)", map, gamemode )
 	end
 	if gamemode and gamemode ~= "" then
 		game.ConsoleCommand( "gamemode " .. gamemode .. "\n" )

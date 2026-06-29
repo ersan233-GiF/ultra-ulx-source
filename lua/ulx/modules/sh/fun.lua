@@ -10,7 +10,7 @@ function ulx.slap( calling_ply, target_plys, dmg )
 			table.insert( affected_plys, v )
 		end
 	end
-	ulx.fancyLogAdmin( calling_ply, "#A slapped #T with #i damage", affected_plys, dmg )
+	ulx.fancyLogAdmin( calling_ply, "#A 扇了 #T #i 点伤害", affected_plys, dmg )
 end
 local slap = ulx.command( CATEGORY_NAME, "ulx slap", ulx.slap, "!slap" )
 slap:addParam{ type=ULib.cmds.PlayersArg }

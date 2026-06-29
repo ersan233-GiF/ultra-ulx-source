@@ -4,7 +4,7 @@ function ulx.psay( calling_ply, target_ply, message )
 		ULib.tsayError( calling_ply, "你已被禁言，无法说话！如需紧急联络管理员，请使用 asay 发送管理员消息。", true )
 		return
 	end
-	ulx.fancyLog( { target_ply, calling_ply }, "#P to #P: " .. message, calling_ply, target_ply )
+	ulx.fancyLog( { target_ply, calling_ply }, "#P 对 #P 私聊: " .. message, calling_ply, target_ply )
 end
 local psay = ulx.command( CATEGORY_NAME, "ulx psay", ulx.psay, "!p", true )
 psay:addParam{ type=ULib.cmds.PlayerArg, target="!^", ULib.cmds.ignoreCanTarget }
@@ -17,10 +17,10 @@ function ulx.asay( calling_ply, message )
 	local format
 	local me = "/me "
 	if message:sub( 1, me:len() ) == me then
-		format = "(ADMINS) *** #P #s"
+		format = "(管理员) *** #P #s"
 		message = message:sub( me:len() + 1 )
 	else
-		format = "#P to admins: #s"
+		format = "#P 对管理员说: #s"
 	end
 	local players = player.GetAll()
 	for i=#players, 1, -1 do
@@ -38,7 +38,7 @@ asay:help( "向所有在线管理员发送消息" )
 function ulx.tsay( calling_ply, message )
 	ULib.tsay( _, message )
 	if ULib.toBool( GetConVarNumber( "ulx_logChat" ) ) then
-		ulx.logString( string.format( "(tsay from %s) %s", calling_ply:IsValid() and calling_ply:Nick() or "Console", message ) )
+		ulx.logString( string.format( "(公告来自 %s) %s", calling_ply:IsValid() and calling_ply:Nick() or "控制台", message ) )
 	end
 end
 local tsay = ulx.command( CATEGORY_NAME, "ulx tsay", ulx.tsay, "@@", true, true )

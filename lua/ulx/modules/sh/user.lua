@@ -47,7 +47,7 @@ function ulx.adduser( calling_ply, target_ply, group_name )
 	local id = ULib.ucl.getUserRegisteredID( target_ply )
 	if not id then id = target_ply:SteamID() end
 	ULib.ucl.addUser( id, userInfo.allow, userInfo.deny, group_name )
-	ulx.fancyLogAdmin( calling_ply, "#A added #T to group #s", target_ply, group_name )
+	ulx.fancyLogAdmin( calling_ply, "#A 将 #T 添加到用户组 #s", target_ply, group_name )
 end
 local adduser = ulx.command( CATEGORY_NAME, "ulx adduser", ulx.adduser, nil, false, false, true )
 adduser:addParam{ type=ULib.cmds.PlayerArg }
@@ -60,9 +60,9 @@ function ulx.adduserid( calling_ply, id, group_name )
 	local userInfo = ULib.ucl.users[ id ] or ULib.DEFAULT_GRANT_ACCESS
 	ULib.ucl.addUser( id, userInfo.allow, userInfo.deny, group_name )
 	if ULib.ucl.users[ id ] and ULib.ucl.users[ id ].name then
-		ulx.fancyLogAdmin( calling_ply, "#A added #s to group #s", ULib.ucl.users[ id ].name, group_name )
+		ulx.fancyLogAdmin( calling_ply, "#A 将 #s 添加到用户组 #s", ULib.ucl.users[ id ].name, group_name )
 	else
-		ulx.fancyLogAdmin( calling_ply, "#A added userid #s to group #s", id, group_name )
+		ulx.fancyLogAdmin( calling_ply, "#A 将用户ID #s 添加到用户组 #s", id, group_name )
 	end
 end
 local adduserid = ulx.command( CATEGORY_NAME, "ulx adduserid", ulx.adduserid, nil, false, false, true )
@@ -72,7 +72,7 @@ adduserid:defaultAccess( ULib.ACCESS_SUPERADMIN )
 adduserid:help( "通过ID将用户添加到指定用户组." )
 function ulx.removeuser( calling_ply, target_ply )
 	ULib.ucl.removeUser( target_ply:UniqueID() )
-	ulx.fancyLogAdmin( calling_ply, "#A removed all access rights from #T", target_ply )
+	ulx.fancyLogAdmin( calling_ply, "#A 移除了 #T 的所有权限", target_ply )
 end
 local removeuser = ulx.command( CATEGORY_NAME, "ulx removeuser", ulx.removeuser, nil, false, false, true )
 removeuser:addParam{ type=ULib.cmds.PlayerArg }
@@ -88,9 +88,9 @@ function ulx.removeuserid( calling_ply, id )
 	local name = (ULib.ucl.authed[ id ] and ULib.ucl.authed[ id ].name) or (ULib.ucl.users[ id ] and ULib.ucl.users[ id ].name)
 	ULib.ucl.removeUser( id )
 	if name then
-		ulx.fancyLogAdmin( calling_ply, "#A removed all access rights from #s", name )
+		ulx.fancyLogAdmin( calling_ply, "#A 移除了 #s 的所有权限", name )
 	else
-		ulx.fancyLogAdmin( calling_ply, "#A removed all access rights from #s", id )
+		ulx.fancyLogAdmin( calling_ply, "#A 移除了用户ID #s 的所有权限", id )
 	end
 end
 local removeuserid = ulx.command( CATEGORY_NAME, "ulx removeuserid", ulx.removeuserid, nil, false, false, true )

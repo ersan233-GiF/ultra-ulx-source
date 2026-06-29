@@ -303,7 +303,7 @@ function ulx.retrn( calling_ply, target_ply )
 	target_ply.ulx_prevpos = nil
 	target_ply.ulx_prevang = nil
 	target_ply:SetLocalVelocity( Vector( 0, 0, 0 ) )
-	ulx.fancyLogAdmin( calling_ply, L.T and L.T("tele_retrn_log") or "#A returned #T to their original position", target_ply )
+	ulx.fancyLogAdmin( calling_ply, L.T and L.T("tele_retrn_log") or "#A 将 #T 送回原位", target_ply )
 end
 local retrn = ulx.command( CATEGORY_NAME, "ulx retrn", ulx.retrn, "!return" )
 retrn.opposite = nil

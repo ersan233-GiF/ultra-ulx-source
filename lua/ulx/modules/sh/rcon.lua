@@ -1,7 +1,7 @@
 local CATEGORY_NAME = "远程控制"
 function ulx.rcon( calling_ply, command )
 	ULib.consoleCommand( command .. "\n" )
-	ulx.fancyLogAdmin( calling_ply, true, "#A ran rcon command: #s", command )
+	ulx.fancyLogAdmin( calling_ply, true, "#A 执行了 RCON 命令: #s", command )
 end
 local rcon = ulx.command( CATEGORY_NAME, "ulx rcon", ulx.rcon, "!rcon", true, false, true )
 rcon:addParam{ type=ULib.cmds.StringArg, hint="服务器命令", ULib.cmds.takeRestOfLine }
@@ -10,7 +10,7 @@ rcon:help( "在服务器控制台上执行命令." )
 function ulx.luaRun( calling_ply, command )
 	local return_results = false
 	if command:sub( 1, 1 ) == "=" then
-		command = "tmp_var" .. command
+		command = "local tmp_var" .. command
 		return_results = true
 	end
 	RunString( command )
@@ -30,7 +30,7 @@ function ulx.luaRun( calling_ply, command )
 			ULib.console( calling_ply, "结果: " .. tostring( tmp_var ):gsub( "%%", "%%%%" ) )
 		end
 	end
-	ulx.fancyLogAdmin( calling_ply, true, "#A ran lua: #s", command )
+		ulx.fancyLogAdmin( calling_ply, true, "#A 执行了 Lua: #s", command )
 end
 local luarun = ulx.command( CATEGORY_NAME, "ulx luarun", ulx.luaRun, nil, false, false, true )
 luarun:addParam{ type=ULib.cmds.StringArg, hint="Lua代码", ULib.cmds.takeRestOfLine }
@@ -43,7 +43,7 @@ function ulx.exec( calling_ply, config )
 		return
 	end
 	ULib.execFile( "cfg/" .. config )
-	ulx.fancyLogAdmin( calling_ply, "#A executed file #s", config )
+	ulx.fancyLogAdmin( calling_ply, "#A 执行了配置文件 #s", config )
 end
 local exec = ulx.command( CATEGORY_NAME, "ulx exec", ulx.exec, nil, false, false, true )
 exec:addParam{ type=ULib.cmds.StringArg, hint="文件名" }

@@ -2,6 +2,7 @@ if ulx and ulx._ultra then return end
 ULib = ULib or {}
 ulx = ulx or {}
 ulx._ultra = true
+Msg("[ULX] 客户端模块加载中... (" .. os.date("%H:%M:%S") .. ")\n")
 include("ulx/shared/defines.lua")
 include("ulx/shared/misc.lua")
 include("ulx/shared/util.lua")

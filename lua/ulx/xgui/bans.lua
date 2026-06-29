@@ -74,7 +74,7 @@ btnPermaFilter.DoClick = function( self )
 	xbans.retrieveBans()
 end
 local hideIncomplete = 0
-local btnIncompleteFilter = xlib.makebutton{ x=455, y=6, w=95, label=xgui.T("bans_incomplete_show"), parent=xbans, tooltip="Filter ban records without metadata." }
+local btnIncompleteFilter = xlib.makebutton{ x=455, y=6, w=95, label=xgui.T("bans_incomplete_show"), parent=xbans, tooltip="筛选缺少元数据的封禁记录。" }
 btnIncompleteFilter.DoClick = function( self )
 	hideIncomplete = ( hideIncomplete + 1 ) % 3
 	local texts = { xgui.T("bans_incomplete_show"), xgui.T("bans_incomplete_hide"), xgui.T("bans_incomplete_only") }

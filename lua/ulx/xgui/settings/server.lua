@@ -980,16 +980,16 @@ function plist.ConVarUpdated( sv_cvar, cl_cvar, ply, old_val, new_val )
 		local showURL = false
 		if new_val == "0" then
 			previewDisabled = true
-			plist.lblDescription:SetText( "MOTD is completely disabled.\n" )
+			plist.lblDescription:SetText( "MOTD 已完全禁用。\n" )
 		elseif new_val == "1" then
 			showMotdFile = true
-			plist.lblDescription:SetText( "MOTD is the contents of the given file.\nFile is located in the server's garrysmod root.\n" )
+			plist.lblDescription:SetText( "MOTD 内容来自指定文件。\n文件位于服务器 garrysmod 根目录。\n" )
 		elseif new_val == "2" then
 			showGenerator = true
-			plist.lblDescription:SetText( "MOTD is generated using a basic template and the\nsettings below.\n" )
+			plist.lblDescription:SetText( "MOTD 使用下方基本模板自动生成。\n" )
 		elseif new_val == "3" then
 			showURL = true
-			plist.lblDescription:SetText( "MOTD is the given URL.\nYou can use %curmap% and %steamid%\n(eg, server.com/?map=%curmap%&id=%steamid%)\n" )
+			plist.lblDescription:SetText( "MOTD 内容来自指定网址。\n可使用 %curmap% 和 %steamid% 变量\n(例如: server.com/?map=%curmap%&id=%steamid%)\n" )
 		end
 		plist.btnPreview:SetDisabled( previewDisabled )
 		plist.txtMotdFile:SetVisible( showMotdFile )

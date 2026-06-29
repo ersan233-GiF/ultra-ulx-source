@@ -14,7 +14,7 @@ function groups.init()
 			local group = ULib.ucl.groupInheritsFrom( args[2] )
 			while group do
 				if group == args[1] or args[1] == args[2] then
-					ULib.clientRPC( ply, "Derma_Message", "Cannot set inheritance! You cannot inherit from something you're inheriting to!", "XGUI NOTICE" )
+					ULib.clientRPC( ply, "Derma_Message", "无法设置继承关系！不能继承正在继承你的组。", "XGUI 提示" )
 					return
 				end
 				group = ULib.ucl.groupInheritsFrom( group )

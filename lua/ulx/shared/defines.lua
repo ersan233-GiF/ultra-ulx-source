@@ -3,7 +3,7 @@
 	Holds some defines used on both client and server.
 ]]
 ULib = ULib or {}
-ULib.RELEASE = false
+ULib.RELEASE = false  -- 开发模式
 ULib.VERSION = 2.72
 ULib.AUTOMATIC_UPDATE_CHECKS = true
 ULib.ACCESS_ALL = "user"

@@ -5,7 +5,7 @@ ulx._ultra = true
 if not ULib.consoleCommand then ULib.consoleCommand = game.ConsoleCommand end
 file.CreateDir("ulib")
 file.CreateDir("ultra_ulx")
-Msg("// Ultra ULX " .. (ulx.VERSION_STR or string.format("v%.2f", ulx.version or 3.81)) .. " Loading... //\n")
+Msg("// ======================================== //\n// Ultra ULX " .. (ulx.VERSION_STR or string.format("v%.2f", ulx.version or 3.81)) .. " 启动中... (" .. os.date("%H:%M:%S") .. ") //\n// ======================================== //\n")
 include("ulx/shared/ulx4_ext.lua")
 include("ulx/shared/defines.lua")
 include("ulx/shared/misc.lua")
@@ -55,7 +55,7 @@ local sh_modules = {
 for _, f in ipairs(sv_modules) do safeInclude("sv", f) end
 for _, f in ipairs(sh_modules) do safeInclude("sh", f) end
 include("ulx/server/end.lua")
-Msg("// Ultra ULX " .. (ulx.VERSION_STR or string.format("v%.2f", ulx.version or 3.81)) .. " Loaded! //\n")
+Msg("// Ultra ULX " .. (ulx.VERSION_STR or string.format("v%.2f", ulx.version or 3.81)) .. " 已就绪! (" .. os.date("%H:%M:%S") .. ") //\n")
 AddCSLuaFile("ulx/cl_init.lua")
 local sharedClientFiles = {
 	"ulx/shared/defines.lua", "ulx/shared/misc.lua", "ulx/shared/util.lua",

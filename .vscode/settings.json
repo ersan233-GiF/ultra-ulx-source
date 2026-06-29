@@ -104,5 +104,20 @@
   "glua.lintUnknownGlobals": false,
   "cSpell.words": [
     "xgui"
-  ]
+  ],
+
+  // ── Copilot Agent 模式 — 自动打开文件→编辑→保存→切换 ──
+  "chat.agent.enabled": true,
+  "chat.editing.autoSave": true,
+  "github.copilot.chat.agent.autoRun": true,
+  "github.copilot.chat.edits.autoSave": true,
+  "github.copilot.chat.review.autoOpenDiffEditor": true,
+  // 文件被 Agent 修改后自动在主编辑器打开显示 diff
+  "github.copilot.chat.edits.openInEditor": true,
+  // Agent 权限: 允许自动读写文件
+  "github.copilot.chat.agent.permissions": {
+    "editFile": "always",
+    "readFile": "always"
+  }
+
 }

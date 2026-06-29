@@ -969,7 +969,7 @@ hook.Add( "PlayerDisconnected", "ULXFunCleanupTimers", function(ply)
 		timer.Remove(prefix .. eid)
 	end
 end, HOOK_MONITOR_HIGH)
--- 全局生命/护甲上限强制执行
+-- 全局生命/护甲上限强制执行 (PlayerSpawn + 每0.5秒巡检)
 hook.Add( "PlayerSpawn", "ULXMaxHPArmor", function(ply)
 	timer.Simple(0.05, function()
 		if not IsValid(ply) then return end
@@ -979,6 +979,18 @@ hook.Add( "PlayerSpawn", "ULXMaxHPArmor", function(ply)
 		if maxarmor > 0 then ply:SetArmor(math.min(ply:Armor(), maxarmor)) end
 	end)
 end, HOOK_MONITOR_HIGH)
+-- 持续巡检: 防止医疗包/充电仪等绕过上限 (0.5秒间隔, 极低开销)
+timer.Create( "ULXMaxHPArmorCheck", 0.5, 0, function()
+	local maxhp = GetGlobalInt("ulx_maxhp", 0)
+	local maxarmor = GetGlobalInt("ulx_maxarmor", 0)
+	if maxhp <= 0 and maxarmor <= 0 then return end
+	for _, ply in ipairs(player.GetAll()) do
+		if IsValid(ply) and ply:Alive() then
+			if maxhp > 0 and ply:Health() > maxhp then ply:SetHealth(maxhp) end
+			if maxarmor > 0 and ply:Armor() > maxarmor then ply:SetArmor(maxarmor) end
+		end
+	end
+end)
 function ulx.stripweapons( calling_ply, target_plys )
 	for i=1, #target_plys do
 		target_plys[ i ]:StripWeapons()

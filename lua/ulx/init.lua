@@ -46,14 +46,13 @@ local function safeInclude(dir, file)
 	local ok, err = pcall(include, "ulx/modules/" .. dir .. "/" .. file)
 	if not ok then ErrorNoHalt("[ULX] Module load failed: " .. file .. " - " .. tostring(err) .. "\n") end
 end
+-- 核心模块 — 服务器运行必需
 local sv_modules = { "slots.lua", "uteam.lua", "votemap.lua", "xgui_server.lua" }
-local sh_modules = {
-	"chat.lua", "community.lua", "extras.lua", "fun.lua", "menus.lua",
-	"rcon.lua", "teleport.lua", "user.lua", "userhelp.lua", "util.lua", "vote.lua",
-	"bhop.lua", "crouchjump.lua", "coord.lua"
-}
+local sh_core = { "chat.lua", "teleport.lua", "user.lua", "userhelp.lua", "util.lua", "vote.lua", "menus.lua", "rcon.lua" }
+-- 延迟模块 — InitPostEntity 后加载 (非关键, 减少启动时间 + 内存峰值)
+local sh_deferred = { "community.lua", "extras.lua", "fun.lua", "bhop.lua", "crouchjump.lua", "coord.lua" }
 for _, f in ipairs(sv_modules) do safeInclude("sv", f) end
-for _, f in ipairs(sh_modules) do safeInclude("sh", f) end
+for _, f in ipairs(sh_core) do safeInclude("sh", f) end
 include("ulx/server/end.lua")
 Msg("// Ultra ULX " .. (ulx.VERSION_STR or string.format("v%.2f", ulx.version or 3.81)) .. " 已就绪! (" .. os.date("%H:%M:%S") .. ") //\n")
 AddCSLuaFile("ulx/cl_init.lua")
@@ -69,11 +68,30 @@ local cl_client = { "cl_util.lua", "draw.lua", "ulx_cl_lib.lua" }
 local cl_modules = { "motdmenu.lua", "uteam.lua", "xgui_client.lua", "xgui_helpers.lua", "xlib.lua" }
 for _, f in ipairs(cl_client)   do AddCSLuaFile("ulx/client/" .. f) end
 for _, f in ipairs(cl_modules)  do AddCSLuaFile("ulx/modules/cl/" .. f) end
-for _, f in ipairs(sh_modules)  do AddCSLuaFile("ulx/modules/sh/" .. f) end
+for _, f in ipairs(sh_core)     do AddCSLuaFile("ulx/modules/sh/" .. f) end
+for _, f in ipairs(sh_deferred) do AddCSLuaFile("ulx/modules/sh/" .. f) end
 AddCSLuaFile( "ulx/items/init.lua" )
 for _, f in ipairs( ulx.ITEM_FILES ) do
 	AddCSLuaFile( "ulx/items/" .. f )
 end
+-- 延迟加载非关键模块 (InitPostEntity 后，减少启动时间)
+hook.Add("InitPostEntity", "UltraULX_DeferredLoad", function()
+	for _, f in ipairs(sh_deferred) do safeInclude("sh", f) end
+	Msg("[ULX] 延迟模块已加载 (" .. #sh_deferred .. " 个非关键模块)\n")
+end)
+
+-- 内存清理: 换图/关服时清除所有 ULX 相关 timer 和 hook
+local function cleanupMemory()
+	for _, prefix in ipairs({"ulx", "ULX", "ULib", "XGUI", "UltraULX"}) do
+		for name, _ in pairs(timer.GetTable() or {}) do
+			if name:find("^" .. prefix) then timer.Remove(name) end
+		end
+	end
+	collectgarbage("collect")
+end
+hook.Add("PreCleanupMap", "UltraULX_CleanupMemory", cleanupMemory)
+hook.Add("ShutDown", "UltraULX_CleanupMemory", cleanupMemory)
+
 if SERVER then
     ulx.convar( "language", "zh-cn", " - Server output language (zh-cn/en/ru/lzh)", ULib.ACCESS_ADMIN )
     local lang = GetConVarString( "ulx_language" )

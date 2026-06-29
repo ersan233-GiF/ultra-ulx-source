@@ -1,3 +1,9 @@
+-- 客户端的服务器命令重定向 (合并自 cl_commands.lua)
+function ULib.redirect( ply, command, argv )
+	local totalArgv = table.Add( ULib.explode( " ", command ), argv )
+	RunConsoleCommand( "_u", unpack( totalArgv ) )
+end
+
 ulx.common_kick_reasons = ulx.common_kick_reasons or {}
 function ulx.populateKickReasons( reasons )
 table.Empty( ulx.common_kick_reasons )

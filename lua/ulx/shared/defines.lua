@@ -327,18 +327,30 @@ if SERVER then
 	util.AddNetworkString( "ulx_version_check" )
 	util.AddNetworkString( "ulx_file_sync_manifest" )
 end
-ulx.VERSION = "2.71.0"
-ulx.VERSION_STR = "v2.71.0"
+ulx.VERSION = "3.81"
+ulx.VERSION_STR = "v3.81"
+-- ULX 运行时定义 (合并自 ulx_defines.lua)
+ulx.LOW_ARGS = "你没有提供足够的参数。请在控制台中输入 \"ulx help\" 获取帮助。"
+ulx.version = 3.81
+ulx.release = false
+ulx.ID_ORIGINAL = 1
+ulx.ID_PLAYER_HELP = 2
+ulx.ID_HELP = 3
+ulx.ID_MMAIN = 1
+ulx.ID_MCLIENT = 2
+ulx.ID_MADMIN = 3
+ulx.HOOK_ULXDONELOADING = "ULXLoaded"
+ulx.HOOK_VETO = "ULXVetoChanged"
 if SERVER then
 	ulx.SYNC_FILES = ulx.SYNC_FILES or {
 		"ulx/shared/defines.lua", "ulx/shared/misc.lua", "ulx/shared/util.lua",
 		"ulx/shared/hook.lua", "ulx/shared/tables.lua", "ulx/shared/player.lua",
 		"ulx/shared/messages.lua", "ulx/shared/commands.lua", "ulx/shared/sh_ucl.lua",
 		"ulx/shared/plugin.lua", "ulx/shared/cami_global.lua", "ulx/shared/cami_ulib.lua",
-		"ulx/shared/ulx_defines.lua", "ulx/shared/ulx_base.lua",
+		"ulx/shared/ulx_base.lua",
 		"ulx/shared/language.lua",
 		"ulx/cl_init.lua",
-		"ulx/client/cl_commands.lua", "ulx/client/cl_util.lua",
+		"ulx/client/cl_util.lua",
 		"ulx/client/draw.lua", "ulx/client/ulx_cl_lib.lua",
 		"ulx/modules/cl/motdmenu.lua", "ulx/modules/cl/uteam.lua",
 		"ulx/modules/cl/xgui_client.lua", "ulx/modules/cl/xgui_helpers.lua",
@@ -351,7 +363,7 @@ if SERVER then
 		"ulx/modules/sh/vote.lua", "ulx/modules/sh/bhop.lua",
 		"ulx/modules/sh/crouchjump.lua", "ulx/modules/sh/coord.lua",
 		"ulx/items/init.lua", "ulx/items/weapons_hl2.lua", "ulx/items/weapons_css.lua",
-		"ulx/items/weapons_admin.lua", "ulx/items/tools.lua", "ulx/items/ammo.lua",
+		"ulx/items/tools.lua", "ulx/items/ammo.lua",
 		"ulx/items/props.lua", "ulx/items/seats.lua", "ulx/items/vehicles.lua",
 		"ulx/xgui/bans.lua", "ulx/xgui/commands.lua", "ulx/xgui/groups.lua",
 		"ulx/xgui/items.lua", "ulx/xgui/maps.lua", "ulx/xgui/settings.lua",

@@ -34,7 +34,6 @@ for _, lang in ipairs(ULib.ulx_lang.available) do
 end
 ULib.ulx_lang.switch( "zh-cn" )
 include("ulx/server/data.lua")
-include("ulx/shared/ulx_defines.lua")
 include("ulx/server/ulx_lib.lua")
 include("ulx/server/ulx_command.lua")
 include("ulx/shared/ulx_base.lua")
@@ -63,10 +62,10 @@ local sharedClientFiles = {
 	"ulx/shared/hook.lua", "ulx/shared/tables.lua", "ulx/shared/player.lua",
 	"ulx/shared/messages.lua", "ulx/shared/commands.lua", "ulx/shared/sh_ucl.lua",
 	"ulx/shared/plugin.lua", "ulx/shared/cami_global.lua", "ulx/shared/cami_ulib.lua",
-	"ulx/shared/ulx_defines.lua", "ulx/shared/ulx_base.lua",
+	"ulx/shared/ulx_base.lua",
 }
 for _, f in ipairs(sharedClientFiles) do AddCSLuaFile(f) end
-local cl_client = { "cl_commands.lua", "cl_util.lua", "draw.lua", "ulx_cl_lib.lua" }
+local cl_client = { "cl_util.lua", "draw.lua", "ulx_cl_lib.lua" }
 local cl_modules = { "motdmenu.lua", "uteam.lua", "xgui_client.lua", "xgui_helpers.lua", "xlib.lua" }
 for _, f in ipairs(cl_client)   do AddCSLuaFile("ulx/client/" .. f) end
 for _, f in ipairs(cl_modules)  do AddCSLuaFile("ulx/modules/cl/" .. f) end

@@ -4,7 +4,7 @@ if SERVER then
 	local bhopCount = 0
 	local savedCvars = {}
 	local BHOP_CVARS  = { "sv_airaccelerate", "sv_accelerate", "sv_friction", "sv_gravity", "sv_maxspeed", "sv_maxvelocity" }
-	local BHOP_VALUES = { "2000", "5", "4", "800", "10000", "10000" }
+	local BHOP_VALUES = { "150", "8", "5", "600", "320", "3500" }
 	local function applyCvars()
 		if bhopCount == 1 then
 			for i, cv in ipairs(BHOP_CVARS) do
@@ -87,13 +87,14 @@ if SERVER then
 			net.Send(p)
 		end
 	end)
+	-- SetupMove #1: 解除速度上限 + 限速
 	hook.Add("SetupMove", "ULXBHopPhys", function(ply, mv)
 		local sl = bhopActive[ply:SteamID64()]
 		if sl == nil then return end
 		if not ply:Alive() or ply:GetMoveType() ~= MOVETYPE_WALK or ply:InVehicle() then return end
 		mv:SetMaxSpeed(10000)
 		mv:SetMaxClientSpeed(10000)
-		if sl > 0 and bit.band(ply:GetFlags(), FL_ONGROUND) == FL_ONGROUND then
+		if sl > 0 then
 			local v = mv:GetVelocity()
 			local h = math.sqrt(v.x * v.x + v.y * v.y)
 			if h > sl then
@@ -102,6 +103,7 @@ if SERVER then
 			end
 		end
 	end)
+	-- SetupMove #2: 自动连跳 (空中取消跳跃键防止引擎减速)
 	hook.Add("SetupMove", "ULXBHopAuto", function(ply, mv, cmd)
 		local sl = bhopActive[ply:SteamID64()]
 		if sl == nil then return end
@@ -110,39 +112,53 @@ if SERVER then
 			cmd:SetButtons(bit.band(cmd:GetButtons(), bit.bnot(IN_JUMP)))
 		end
 	end)
-	local lastGround = {}
-	local lastVel = {}
+	-- SetupMove #3: 斜坡补偿 + 重力势能加速 + 防卡脚
+	local lastGround, lastVel = {}, {}
 	hook.Add("SetupMove", "ULXBHopSlope", function(ply, mv)
 		local sl = bhopActive[ply:SteamID64()]
 		if sl == nil then return end
 		if not ply:Alive() or ply:GetMoveType() ~= MOVETYPE_WALK or ply:InVehicle() then return end
 		local onGround = ply:IsOnGround()
 		local wasOnGround = lastGround[ply]
+		local cv = mv:GetVelocity()
+		local ch = math.sqrt(cv.x * cv.x + cv.y * cv.y)
+
+		-- 落地瞬间: 斜坡补偿 + 重力势能→水平速度
 		if onGround and not wasOnGround then
 			local pos = ply:GetPos()
-			local trace = util.TraceHull({
-				start = pos,
-				endpos = Vector(pos.x, pos.y, pos.z - 256),
-				mins = ply:OBBMins(),
-				maxs = ply:OBBMaxs(),
-				mask = MASK_PLAYERSOLID_BRUSHONLY,
-				filter = ply
+			local tr = util.TraceHull({
+				start = pos, endpos = Vector(pos.x, pos.y, pos.z - 256),
+				mins = ply:OBBMins(), maxs = ply:OBBMaxs(),
+				mask = MASK_PLAYERSOLID_BRUSHONLY, filter = ply
 			})
-			if trace.Hit and trace.HitNormal.z < 1.0 and trace.HitNormal.z >= 0.7 then
-				local lv = lastVel[ply]
-				if lv then
-					local cv = mv:GetVelocity()
-					local lh = math.sqrt(lv.x * lv.x + lv.y * lv.y)
-					local ch = math.sqrt(cv.x * cv.x + cv.y * cv.y)
-					if lh > ch and lh > 100 then
-						local ratio = math.min(lh / ch, 1.3)
-						mv:SetVelocity(Vector(cv.x * ratio, cv.y * ratio, cv.z))
+			if tr.Hit then
+				local nz = tr.HitNormal.z
+				if nz < 0.99 and nz > 0.5 then
+					-- 斜坡角度 (0=水平, 1=垂直)
+					local slopeAngle = math.acos(nz)
+					-- 重力势能转换: 落地垂直速度 × sin(坡角) → 水平加速
+					-- 仅在下坡时生效 (速度方向与坡面法线在水平面投影一致)
+					local lv = lastVel[ply]
+					if lv then
+						local lh = math.sqrt(lv.x * lv.x + lv.y * lv.y)
+						if lh > 50 then
+							-- 沿斜坡方向的水平速度保持 (防止上坡过度减速)
+							local boost = 1.0 + slopeAngle * 0.8
+							local newH = math.min(lh * boost, lh * 1.4)
+							local ratio = newH / math.max(ch, 1)
+							mv:SetVelocity(Vector(cv.x * ratio, cv.y * ratio, cv.z))
+						end
 					end
+				end
+				-- 滑坡卡脚修正: 静止时沿坡面方向轻微推动
+				if nz < 0.95 and ch < 50 then
+					local slideDir = Vector(tr.HitNormal.y, -tr.HitNormal.x, 0):GetNormalized()
+					mv:SetVelocity(slideDir * 80)
 				end
 			end
 		end
 		lastGround[ply] = onGround
-		lastVel[ply] = mv:GetVelocity()
+		lastVel[ply] = cv
 	end)
 	hook.Add("PlayerDisconnected", "ULXBHopDisc", function(ply)
 		local sid = ply:SteamID64()

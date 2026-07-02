@@ -1,5 +1,9 @@
+# ── Windows 特殊文件 ──
+nul
+
 # ── 历史文件（local-history 扩展） ──
 .history/
+.history/.git/
 
 # ── Node.js ──
 node_modules/

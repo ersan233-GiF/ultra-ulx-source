@@ -1,0 +1,34 @@
+# EditorConfig — 跨编辑器统一代码风格
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Lua 源文件：Tab 缩进
+[*.lua]
+indent_style = tab
+indent_size = 1
+
+# JSON / 配置文件
+[*.json]
+indent_style = space
+indent_size = 2
+
+# Markdown 文档
+[*.md]
+indent_style = space
+indent_size = 2
+max_line_length = 200
+
+# Shell 脚本
+[*.sh]
+indent_style = tab
+indent_size = 1
+
+# YAML
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2

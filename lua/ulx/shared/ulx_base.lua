@@ -67,7 +67,7 @@ end
 local function cc_ulx( ply, command, argv )
 	local argn = #argv
 	if argn == 0 then
-		ULib.console( ply, "你没有输入任何命令。如需帮助，请在控制台输入 \"ulx help\"。" )
+		ULib.console( ply, ULib.ulx_lang.T("cmd_no_command") )
 	else
 		local cvar = ulx.cvars[ argv[ 1 ]:lower() ]
 		if cvar and not argv[ 2 ] then
@@ -75,7 +75,7 @@ local function cc_ulx( ply, command, argv )
 			if cvar.help and cvar.help ~= "" then
 				ULib.console( ply, cvar.help .. "\n  由 ULX 生成的 CVAR" )
 			else
-				ULib.console( ply, "  由 ULX 生成的 CVAR" )
+				ULib.console( ply, ULib.ulx_lang.T("cmd_ulx_cvar") )
 			end
 			return
 		elseif cvar then
@@ -87,46 +87,36 @@ local function cc_ulx( ply, command, argv )
 			end
 			return
 		end
-		ULib.console( ply, "无效命令。如需帮助，请在控制台输入 \"ulx help\"。" )
+		ULib.console( ply, ULib.ulx_lang.T("cmd_invalid") )
 	end
 end
 ULib.cmds.addCommand( "ulx", cc_ulx )
 function ulx.help( ply )
-	local isPlayer = ( ply and ply:IsValid() and ply:IsPlayer() )
+	ULib.console( ply, ULib.ulx_lang.T("cmd_help_header") )
 	for category, cmds in pairs( ulx.cmdsByCategory ) do
 		local lines = {}
 		for _, cmd in ipairs( cmds ) do
-			local tag = cmd.cmd
-			if cmd.manual then tag = cmd.access_tag end
+			local tag = cmd.manual and cmd.access_tag or cmd.cmd
 			if ULib.ucl.query( ply, tag ) then
 				local usage = cmd.manual and cmd.helpStr or cmd:getUsage( ply )
-				table.insert( lines, cmd.cmd .. " " .. usage:Trim() )
+				table.insert( lines, "  " .. cmd.cmd .. " " .. usage:Trim() )
 			end
 		end
 		if #lines > 0 then
 			table.sort( lines )
-			local msg = "[" .. category .. "] "
+			ULib.console( ply, "\n分类: " .. category )
 			for _, line in ipairs( lines ) do
-				if #msg + #line > 240 then
-					if isPlayer then ULib.tsay( ply, msg ) else ULib.console( ply, msg ) end
-					msg = "  "
-				end
-				msg = msg .. line .. "  |  "
+				ULib.console( ply, line )
 			end
-			if isPlayer then ULib.tsay( ply, msg ) else ULib.console( ply, msg ) end
 		end
 	end
 	local totalCmds = 0
 	for _, cmds in pairs( ulx.cmdsByCategory ) do totalCmds = totalCmds + #cmds end
-	local footer = "ULX v" .. ULib.pluginVersionStr( "ULX" ) .. "  - 共 " .. totalCmds .. " 条命令"
-	if isPlayer then ULib.tsay( ply, footer ) else ULib.console( ply, footer ) end
+	ULib.console( ply, "\n-帮助结束\nULX v" .. ULib.pluginVersionStr( "ULX" ) .. "  - 共 " .. totalCmds .. " 条命令\n" )
 end
 local help = ulx.command( "工具", "ulx help", ulx.help )
 help:help( "显示此帮助信息。" )
--- Guard: if registerAccess is unavailable (e.g. ucl load failure), skip silently
-if ULib.ucl and ULib.ucl.registerAccess then
-	help:defaultAccess( ULib.ACCESS_ALL )
-end
+help:defaultAccess( ULib.ACCESS_ALL )
 function ulx.dumpTable( t, indent, done )
 	done = done or {}
 	indent = indent or 0

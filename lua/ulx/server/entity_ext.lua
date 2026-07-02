@@ -75,7 +75,7 @@ local function tool( ply, tr, toolmode, second )
 		if ConstrainedEntities then
 			for _, ent in pairs( ConstrainedEntities ) do
 				if ent.NoDeleting then
-					ULib.tsay( ply, "You cannot use a right click delete on this ent because it is constrained to a non-deleteable entity." )
+					ULib.tsay( ply, ULib.ulx_lang.T("ent_cannot_delete_constrained") )
 					return false
 				end
 			end

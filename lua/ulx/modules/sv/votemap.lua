@@ -32,7 +32,7 @@ ulx.convar( "votemapVetotime", "30", _, ULib.ACCESS_ADMIN )
 ulx.convar( "votemapMapmode", "1", _, ULib.ACCESS_ADMIN )
 function ulx.votemapVeto( calling_ply )
 	if not ulx.timedVeto then
-		ULib.tsayError( calling_ply, "没有可否决的投票！", true )
+		ULib.tsayError( calling_ply, ULib.ulx_lang.T("votemap_no_veto"), true )
 		return
 	end
 	timer.Remove( "ULXVotemap" )
@@ -49,15 +49,15 @@ function ulx.clearVotemaps()
 end
 function ulx.votemap( calling_ply, map )
 	if not ULib.toBool( GetConVarNumber( "ulx_votemapEnabled" ) ) then
-		ULib.tsayError( calling_ply, "换图投票已被服务器管理员禁用。", true )
+		ULib.tsayError( calling_ply, ULib.ulx_lang.T("votemap_disabled"), true )
 		return
 	end
 	if not calling_ply:IsValid() then
-		Msg( "无法从专用服务器控制台使用 votemap。\n" )
+		Msg( ULib.ulx_lang.T("votemap_no_console") .. "\n" )
 		return
 	end
 	if ulx.timedVeto then
-		ULib.tsayError( calling_ply, "你现在不能投票，另一张地图已经胜出并等待批准。", true )
+		ULib.tsayError( calling_ply, ULib.ulx_lang.T("votemap_veto_pending"), true )
 		return
 	end
 	if not map or map == "" then
@@ -70,7 +70,7 @@ function ulx.votemap( calling_ply, map )
 	end
 	local mintime = tonumber( GetConVarString( "ulx_votemapMintime" ) ) or 10
 	if CurTime() < mintime * 60 then
-		ULib.tsayError( calling_ply, "抱歉，换图后需等待 " .. mintime .. " 分钟才能再次投票换图。", true )
+		ULib.tsayError( calling_ply, string.format(ULib.ulx_lang.T("votemap_cooldown"), mintime), true )
 		local timediff = mintime*60 - CurTime()
 		ULib.tsayError( calling_ply, "即还需要等待 " .. string.FormattedTime( math.fmod( timediff, 3600 ), (mintime < 60) and "%02i:%02i" or math.floor( timediff/3600 ) .. " 小时 %02i:%02i" ) .. " 分钟。", true )
 		return
@@ -78,7 +78,7 @@ function ulx.votemap( calling_ply, map )
 	if userMapvote[ calling_ply ] then
 		local waittime = tonumber( GetConVarString( "ulx_votemapWaittime" ) ) or 5
 		if CurTime() - userMapvote[ calling_ply ].time < waittime * 60 then
-			ULib.tsayError( calling_ply, "抱歉，需等待 " .. waittime .. " 分钟才能更改投票。", true )
+			ULib.tsayError( calling_ply, string.format(ULib.ulx_lang.T("votemap_change_cooldown"), waittime), true )
 			local timediff = waittime*60 - (CurTime() - userMapvote[ calling_ply ].time)
 			ULib.tsayError( calling_ply, "即还需要等待 " .. string.FormattedTime( math.fmod( timediff, 3600 ), (waittime < 60) and "%02i:%02i" or math.floor( timediff/3600 ) .. " 小时 %02i:%02i" ) .. " 分钟。", true )
 			return
@@ -88,7 +88,7 @@ function ulx.votemap( calling_ply, map )
 	if tonumber( map ) then
 		mapid = tonumber( map )
 		if not ulx.votemaps[ mapid ] then
-			ULib.tsayError( calling_ply, "无效的地图 ID！", true )
+			ULib.tsayError( calling_ply, ULib.ulx_lang.T("votemap_invalid_id"), true )
 			return
 		end
 	else
@@ -97,7 +97,7 @@ function ulx.votemap( calling_ply, map )
 		end
 		mapid = ULib.findInTable( ulx.votemaps, map )
 		if not mapid then
-			ULib.tsayError( calling_ply, "无效的地图！", true )
+			ULib.tsayError( calling_ply, ULib.ulx_lang.T("votemap_invalid_map"), true )
 			return
 		end
 	end

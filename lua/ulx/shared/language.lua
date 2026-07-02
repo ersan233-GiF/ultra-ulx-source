@@ -9,14 +9,30 @@ L.names = {
 }
 L.data = L.data or {}
 L.current = L.current or "zh-cn"
+-- zh-cn 回退表: 当当前语言的键缺失时, 自动用中文渲染
+L.fallbackData = L.fallbackData or {}
+L.fallbackLang = "zh-cn"
 function L.T( key, ... )
 	if key == nil then return "" end
-	local str = L.data[key] or key
+	local str = L.data[key]
+	if str == nil and L.fallbackData then
+		str = L.fallbackData[key] -- 回退到 zh-cn
+	end
+	if str == nil then str = key end -- 终极回退: 显示键名本身
 	if ... then
 		local ok, result = pcall( string.format, str, ... )
 		if ok then str = result end
 	end
 	return str
+end
+-- 客户端初始化时加载 zh-cn 作为回退表
+if CLIENT and L.current ~= "zh-cn" then
+	L.fallbackData = L.fallbackData or {}
+	local origData = L.data
+	L.data = {}
+	pcall(include, "ulx/language/zh-cn.lua")
+	L.fallbackData = L.data
+	L.data = origData
 end
 function L.load( lang )
 	if not L.names[lang] then
@@ -26,20 +42,11 @@ function L.load( lang )
 	local newData = {}
 	local oldData = L.data
 	L.data = newData
-	if SERVER then
-		local ok, err = pcall( include, "ulx/language/" .. lang .. ".lua" )
-		if not ok then
-			L.data = oldData
-			ErrorNoHalt("[ULX] Failed to load language file '" .. lang .. "': " .. tostring(err) .. "\n")
-			return
-		end
-	else
-		local ok, err = pcall( include, "ulx/language/" .. lang .. ".lua" )
-		if not ok then
-			L.data = oldData
-			ErrorNoHalt("[ULX] Failed to load language file '" .. lang .. "': " .. tostring(err) .. "\n")
-			return
-		end
+	local ok, err = pcall( include, "ulx/language/" .. lang .. ".lua" )
+	if not ok then
+		L.data = oldData
+		ErrorNoHalt("[ULX] Failed to load language file '" .. lang .. "': " .. tostring(err) .. "\n")
+		return
 	end
 	L.current = lang
 end
@@ -86,8 +93,6 @@ if CLIENT then
 			L.switch( "zh-cn" )
 		end
 	end
-end
-if CLIENT then
 	L.loadCachedLang()
 	concommand.Add( "ulx_lang", function( _, _, args )
 		local lang = args[1]
@@ -96,4 +101,29 @@ if CLIENT then
 			L.saveClientLang( lang )
 		end
 	end )
+	-- 本地化消息接收: 服务端只传key+params, 客户端按自己的语言渲染
+	net.Receive("ulx_localized_msg", function()
+		local key = net.ReadString()
+		local params = net.ReadTable() or {}
+		local text = L.T(key, unpack(params))
+		chat.AddText(ULib.COLOR_ACCENT, text)
+	end)
+end
+-- 服务端: 发送本地化消息(只传键, 不预翻译)
+if SERVER then
+	util.AddNetworkString("ulx_localized_msg")
+	function L.keyedBroadcast(key, ...)
+		local params = {...}
+		net.Start("ulx_localized_msg")
+		net.WriteString(key)
+		net.WriteTable(params)
+		net.Broadcast()
+	end
+	function L.keyedTsay(ply, key, ...)
+		local params = {...}
+		net.Start("ulx_localized_msg")
+		net.WriteString(key)
+		net.WriteTable(params)
+		if IsValid(ply) then net.Send(ply) else net.Broadcast() end
+	end
 end

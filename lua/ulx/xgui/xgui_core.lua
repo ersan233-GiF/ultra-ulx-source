@@ -12,9 +12,23 @@ function xgui.translateGroup(name)
 end
 function xgui.translateCategory(catname)
 	if not catname or catname == "" then catname = "_Uncategorized" end
+	-- 直接查找 cat_<catname>
 	local key = "cat_" .. catname
 	local t = xgui.T(key)
-	return t == key and catname or t
+	if t ~= key then return t end
+	-- 回退: ASCII 名小写 (如 "Fun" → cat_fun)
+	local lower = catname:lower()
+	if lower ~= catname then
+		t = xgui.T("cat_" .. lower)
+		if t ~= "cat_" .. lower then return t end
+	end
+	-- 回退: 去掉空格尝试 (如 "User Mgmt" → "Usermgmt" → cat_usermgmt)
+	local nospaces = catname:gsub("%s+", ""):lower()
+	if nospaces ~= lower then
+		t = xgui.T("cat_" .. nospaces)
+		if t ~= "cat_" .. nospaces then return t end
+	end
+	return catname
 end
 function xgui.translateCommand(fullCmd)
 	return xgui.T("cmd_" .. stripCmdPrefix(fullCmd))
@@ -53,28 +67,42 @@ hook.Add("ULXLanguageChanged", "XGUI_CoreRefresh", function()
 	-- 刷新 info 标签
 	pcall(function()
 		if xgui.infoLabel then
-			local vStr = ulx.VERSION_STR or (ulx.version and string.format("v%.2f", ulx.version)) or "v3.81"
+			local vStr = "v" .. string.format("%.2f", ulx.version)
 			xgui.infoLabel:SetText(string.format("\n" .. xgui.T("xgui_infobar"), vStr, ULib.pluginVersionStr("ULX"), ULib.pluginVersionStr("ULib")))
 			xgui.infoLabel:SizeToContents()
 		end
 	end)
 	-- 批量刷新模块标签名
-	local moduleLists = {xgui.modules.tab, xgui.modules.setting, xgui.modules.submodule}
-	for _, list in ipairs(moduleLists) do
-		pcall(function()
-			for _, m in ipairs(list) do
-				m.displayName = xgui.T("tab_" .. m.name)
-				if m.tabpanel and m.tabpanel:IsValid() then
-					m.tabpanel:SetText(m.displayName)
-					m.tabpanel:SizeToContents()
-				end
+	pcall(function()
+		for _, m in ipairs(xgui.modules.tab) do
+			m.displayName = xgui.T("tab_" .. m.name)
+			if m.tabpanel and m.tabpanel:IsValid() then
+				m.tabpanel:SetText(m.displayName)
+				m.tabpanel:SizeToContents()
 			end
-		end)
-	end
+		end
+		for _, m in ipairs(xgui.modules.setting) do
+			m.displayName = xgui.T("tab_" .. m.name)
+			if m.tabpanel and m.tabpanel:IsValid() then
+				m.tabpanel:SetText(m.displayName)
+				m.tabpanel:SizeToContents()
+			end
+		end
+		for _, m in ipairs(xgui.modules.submodule) do
+			m.displayName = xgui.T("tab_" .. m.name)
+			if m.tabpanel and m.tabpanel:IsValid() then
+				m.tabpanel:SetText(m.displayName)
+				m.tabpanel:SizeToContents()
+			end
+		end
+	end)
 	-- 刷新标签滚动条布局
 	pcall(function()
-		for _, sheet in ipairs({xgui.base, xgui.settings_tabs}) do
-			if sheet and sheet.tabScroller then sheet.tabScroller:InvalidateLayout(true) end
+		if xgui.base and xgui.base.tabScroller then
+			xgui.base.tabScroller:InvalidateLayout(true)
+		end
+		if xgui.settings_tabs and xgui.settings_tabs.tabScroller then
+			xgui.settings_tabs.tabScroller:InvalidateLayout(true)
 		end
 	end)
 	pcall(xgui.refreshAllPanels)

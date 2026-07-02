@@ -40,7 +40,7 @@ local function checkBan( steamid64, ip, password, clpassword, name )
 	if not banData then return end
 	if not banData.admin and not banData.reason and not banData.unban and not banData.time then return end
 	local message = ULib.getBanMessage( steamid )
-	Msg(string.format("%s (%s)<%s> was kicked by ULib because they are on the ban list\n", name, steamid, ip))
+	Msg(string.format("%s (%s)<%s> " .. ULib.ulx_lang.T("ban_kicked_on_banlist") .. "\n", name, steamid, ip))
 	return false, message
 end
 hook.Add( "CheckPassword", "ULibBanCheck", checkBan, HOOK_LOW )

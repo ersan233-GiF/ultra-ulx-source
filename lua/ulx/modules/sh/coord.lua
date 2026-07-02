@@ -1,4 +1,5 @@
-local CAT = "工具"
+local L = ULib.ulx_lang
+local CAT = L.T("cat_utility")
 if SERVER then
 	util.AddNetworkString("ulx_coordhud")
 	util.AddNetworkString("ulx_coord_req")
@@ -137,15 +138,15 @@ local hudCmd = ulx.command(CAT, "ulx coordhud", ulx.coordhud, "!coordhud")
 hudCmd:addParam{ type = ULib.cmds.PlayersArg, ULib.cmds.optional }
 hudCmd:addParam{ type = ULib.cmds.BoolArg, invisible = true, ULib.cmds.optional }
 hudCmd:defaultAccess(ULib.ACCESS_ALL)
-hudCmd:help("屏幕上方半透明实时坐标 HUD，!uncoordhud 关闭")
+hudCmd:help( L.T("help_coordhud") )
 hudCmd:setOpposite("ulx uncoordhud", {}, "!uncoordhud")
 local coordCmd = ulx.command(CAT, "ulx coord", ulx.coord, "!coord")
 coordCmd:addParam{ type = ULib.cmds.PlayersArg }
 coordCmd:addParam{ type = ULib.cmds.BoolArg, invisible = true, ULib.cmds.optional }
-coordCmd:addParam{ type = ULib.cmds.NumArg, min = 1, max = 4, default = 1, hint = "1=仅自己 2=管理员 3=公开 4=指定", ULib.cmds.optional, ULib.cmds.round }
-coordCmd:addParam{ type = ULib.cmds.StringArg, hint = "指定SteamID(模式4)", ULib.cmds.optional }
+coordCmd:addParam{ type = ULib.cmds.NumArg, min = 1, max = 4, default = 1, hint = "coord_mode", ULib.cmds.optional, ULib.cmds.round }
+coordCmd:addParam{ type = ULib.cmds.StringArg, hint = "steamid", ULib.cmds.optional }
 coordCmd:defaultAccess(ULib.ACCESS_ADMIN)
-coordCmd:help("目标头顶显示名字和实时坐标，!uncoord 关闭")
+coordCmd:help( L.T("help_coord") )
 coordCmd:setOpposite("ulx uncoord", {}, "!uncoord")
 coordCmd:setOpposite("ulx uncoord", {_, _, false}, "!uncoord")
-if not UltraULX_SilentReRegister then Msg("[ULX] 坐标系统已加载 (coordhud + coord)\n") end
+if not UltraULX_SilentReRegister then Msg( L.T("coord_loaded") .. "\n" ) end

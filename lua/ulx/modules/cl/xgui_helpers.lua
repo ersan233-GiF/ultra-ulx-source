@@ -309,23 +309,35 @@ function xgui.load_helpers()
 		ULib.cmds.StringArg.processRestrictions( restrictions, arg, ulx.getTagArgNum( tag, argnum ) )
 		local is_restricted_to_completes = table.HasValue( arg, ULib.cmds.restrictToCompletes )
 			or restrictions.playerLevelRestriction
+		-- 构建补全列表
+		local completions = {}
+		if restrictions.restrictedCompletes then
+			for _, v in ipairs(restrictions.restrictedCompletes) do table.insert(completions, v) end
+		end
+		-- 如果是玩家相关参数, 添加在线玩家名和SteamID
+		if arg.hint and (arg.hint:find("玩家") or arg.hint:find("SteamID") or arg.hint:find("Player") or arg.hint:find("player")) then
+			for _, ply in ipairs(player.GetAll()) do
+				table.insert(completions, ply:Nick())
+				table.insert(completions, ply:SteamID())
+			end
+		end
 		if is_restricted_to_completes then
-			return xlib.makecombobox{ text=trHint(arg.hint, "StringArg"), choices=restrictions.restrictedCompletes, parent=parent }
+			return xlib.makecombobox{ placeholder=trHint(arg.hint, "StringArg"), choices=restrictions.restrictedCompletes, parent=parent }
 		elseif restrictions.restrictedCompletes and table.Count( restrictions.restrictedCompletes ) > 0 then
-			local outPanel = xlib.makecombobox{ text=trHint(arg.hint), choices=restrictions.restrictedCompletes, enableinput=true, selectall=true, parent=parent }
+			local outPanel = xlib.makecombobox{ placeholder=trHint(arg.hint), choices=restrictions.restrictedCompletes, enableinput=true, selectall=true, parent=parent }
 			outPanel.OnEnter = function( self )
 				self:GetParent():OnEnter()
 			end
 			return outPanel
 		else
-			return xlib.maketextbox{ text=trHint(arg.hint, "StringArg"), selectall=true, parent=parent }
+			return xlib.maketextbox{ placeholder=trHint(arg.hint, "StringArg"), selectall=true, completions=completions, parent=parent }
 		end
 	end
 	function ULib.cmds.PlayerArg.x_getcontrol( arg, argnum, parent )
 		local access, tag = LocalPlayer():query( arg.cmd )
 		local restrictions = {}
 		ULib.cmds.PlayerArg.processRestrictions( restrictions, LocalPlayer(), arg, ulx.getTagArgNum( tag, argnum ) )
-		local outPanel = xlib.makecombobox{ text=trHint(arg.hint), parent=parent }
+		local outPanel = xlib.makecombobox{ placeholder=trHint(arg.hint), parent=parent }
 		local targets = restrictions.restrictedTargets
 		if targets == false then
 			targets = {}

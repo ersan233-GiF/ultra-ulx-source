@@ -16,15 +16,15 @@ local function BuildImportPanel(container)
     if isComplete then
         local importLog = ULib.fileRead("data/ultra_ulx/.import_complete") or ""
         container:TextItem("")
-        container:TextItem("数据导入状态：已完成")
-        container:TextItem("已导入文件：")
+        container:TextItem(xgui.T("import_status_done"))
+        container:TextItem(xgui.T("import_imported_files"))
         for _, line in ipairs(importLog:Split("\n")) do
             if line ~= "" then
                 container:TextItem("  - " .. line)
             end
         end
         container:TextItem("")
-        container:Button("重新导入", function()
+        container:Button(xgui.T("import_reimport"), function()
             container:ClearControls()
             ShowImportForm(container)
         end)
@@ -34,8 +34,8 @@ local function BuildImportPanel(container)
     -- 未检测到旧数据 → 显示无数据提示
     if not isPending then
         container:TextItem("")
-        container:TextItem("未检测到原版 ULX 数据。")
-        container:TextItem("如果您已在使用原版 ULX，请确保配置文件位于 data/ulx/ 下。")
+        container:TextItem(xgui.T("import_no_data"))
+        container:TextItem(xgui.T("import_check_path"))
         return
     end
 
@@ -126,3 +126,69 @@ end
 
 -- 注册为设置面板子模块
 xgui.addSubModule("数据导入", BuildImportPanel, "superadmin", "settings")
+
+-- ============================================
+-- 服务端导入逻辑
+-- ============================================
+if SERVER then
+	local IMPORTABLE = { "groups.txt", "users.txt", "config.txt", "adverts.txt", "motd.txt",
+		"votemaps.txt", "banreasons.txt", "banmessage.txt", "downloads.txt", "gimps.txt" }
+
+	local function detectOldULX()
+		for _, f in ipairs(IMPORTABLE) do
+			if ULib.fileExists("data/ulx/" .. f) then return true end
+		end
+		return false
+	end
+
+	local function doImport(ply, fileList)
+		local imported = {}
+		ULib.fileCreateDir("data/ultra_ulx")
+		for _, f in ipairs(fileList) do
+			local src = "data/ulx/" .. f
+			local dst = "data/ultra_ulx/" .. f
+			if ULib.fileExists(src) then
+				local content = ULib.fileRead(src)
+				if content then
+					ULib.fileWrite(dst, content)
+					table.insert(imported, f)
+				end
+			end
+		end
+		local log = table.concat(imported, "\n")
+		ULib.fileWrite("data/ultra_ulx/.import_complete", log)
+		if ULib.fileExists("data/ultra_ulx/.import_pending") then
+			ULib.fileDelete("data/ultra_ulx/.import_pending")
+		end
+		ULib.tsayColor(ply, true, ULib.COLOR_SUCCESS, "[Ultra ULX] 导入完成: " .. #imported .. " 个文件")
+		return imported
+	end
+
+	xgui.addCmd("importOldData", function(ply, args)
+		local fileList = string.Explode(",", args[1] or "")
+		if #fileList == 0 then
+			ULib.tsayError(ply, ULib.ulx_lang.T("import_select_files"), true)
+			return
+		end
+		doImport(ply, fileList)
+		ULib.clientRPC(ply, "xgui.refreshSettings")
+	end)
+
+	xgui.addCmd("skipImport", function(ply, args)
+		ULib.fileWrite("data/ultra_ulx/.import_complete", "skipped")
+		if ULib.fileExists("data/ultra_ulx/.import_pending") then
+			ULib.fileDelete("data/ultra_ulx/.import_pending")
+		end
+		ULib.tsayColor(ply, true, ULib.COLOR_ACCENT, "[Ultra ULX] 已跳过数据导入")
+	end)
+
+	hook.Add("InitPostEntity", "UltraULX_DetectOldData", function()
+		if ULib.fileExists("data/ultra_ulx/.import_complete") then return end
+		if ULib.fileExists("data/ultra_ulx/.import_pending") then return end
+		if detectOldULX() then
+			ULib.fileCreateDir("data/ultra_ulx")
+			ULib.fileWrite("data/ultra_ulx/.import_pending", os.date("%Y-%m-%d %H:%M:%S"))
+			Msg("[Ultra ULX] 检测到原版 ULX 数据 (data/ulx/)，可在 XGUI 设置 → 数据导入 中迁移\n")
+		end
+	end)
+end

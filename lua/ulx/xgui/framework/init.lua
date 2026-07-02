@@ -47,7 +47,7 @@ function xgui.buildBaseWindow()
 	xgui.infobar.Paint = function( self, w, h )
 		draw.RoundedBoxEx( 4, 0, 1, 580, 20, xgui.settings.infoColor, false, false, true, true )
 	end
-	local versionStr = ulx.VERSION_STR or (ulx.version and string.format("v%.2f", ulx.version)) or "v3.81"
+	local versionStr = "v" .. string.format("%.2f", ulx.version)
 	local infoLabel = string.format( "\n" .. (ULib.ulx_lang and ULib.ulx_lang.T("xgui_infobar") or "ULX v%s | ULX v%s | ULib v%s"), versionStr, ULib.pluginVersionStr("ULX") or "?", ULib.pluginVersionStr("ULib") or "?" )
 	xgui.infoLabel = xlib.makelabel{ x=5, y=-10, label=infoLabel, parent=xgui.infobar }
 	xgui.infoLabel:NoClipping( true )

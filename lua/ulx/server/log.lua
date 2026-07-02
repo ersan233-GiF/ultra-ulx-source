@@ -32,7 +32,7 @@ local function init()
 		else
 			ulx.logWriteln( "\r\n\r\n" )
 		end
-		ulx.logString( "New map: " .. game.GetMap() )
+		ulx.logString( "新地图: " .. game.GetMap() )
 	end
 end
 hook.Add( ulx.HOOK_ULXDONELOADING, "InitULX", init )
@@ -43,10 +43,10 @@ local function next_log()
 			return
 		end
 		local old_log = ulx.log_file
-		ulx.logWriteln( "<Logging continued in \"" .. new_log .. "\">" )
+		ulx.logWriteln( "<日志继续于 \"" .. new_log .. "\">" )
 		ulx.log_file = new_log
 		ULib.fileWrite( ulx.log_file, "" )
-		ulx.logWriteln( "<Logging continued from \"" .. old_log .. "\">" )
+		ulx.logWriteln( "<日志接续自 \"" .. old_log .. "\">" )
 	end
 	curDateStr = os.date( "%Y-%m-%d" )
 end
@@ -184,7 +184,7 @@ local mapStartTime = os.time()
 local function playerConnect( name, address )
 	joinTimer[address] = os.time()
 	if logEvents:GetBool() then
-		ulx.logString( string.format( "Client \"%s\" connected.", name ) )
+		ulx.logString( string.format( "客户端 \"%s\" 已连接.", name ) )
 	end
 end
 hook.Add( "PlayerConnect", "ULXLogConnect", playerConnect, HOOK_MONITOR_HIGH )
@@ -192,7 +192,7 @@ local function playerInitialSpawn( ply )
 	local ip = ply:IPAddress()
 	local seconds = os.time() - (joinTimer[ip] or mapStartTime)
 	joinTimer[ip] = nil
-	local txt = string.format( "Client \"%s\" spawned in server <%s> (took %i seconds).", ply:Nick(), ply:SteamID(), seconds )
+	local txt = string.format( "客户端 \"%s\" 已在服务器生成 <%s> (用时 %i 秒).", ply:Nick(), ply:SteamID(), seconds )
 	if logEvents:GetBool() then
 		ulx.logString( txt )
 	end
@@ -465,4 +465,33 @@ function ulx.fancyLogAdmin( calling_ply, format, ... )
 end
 function ulx.fancyLog( format, ... )
 	ulx.fancyLogAdmin( _, format, ... )
+end
+
+-- ==============================================
+-- 本地化消息发送 (Phase B: 2026-07-02)
+-- 服务端只传 key+params, 客户端按自己的语言渲染
+-- ==============================================
+function ulx.keyedLog(key, ...)
+	local L = ULib.ulx_lang
+	-- 服务端日志 (用服务器语言记录)
+	if logFile:GetBool() then
+		local msg = L.T(key, ...)
+		ulx.logString(msg, true)
+	end
+	if game.IsDedicated() then
+		local msg = L.T(key, ...)
+		Msg("[ULX] " .. msg .. "\n")
+	end
+	-- 客户端本地化广播 (每个玩家用自己的语言渲染)
+	L.keyedBroadcast(key, ...)
+end
+
+-- 混合日志: 服务端彩色渲染 + 客户端独立语言
+-- 用法: ulx.fancyLogKeyed(calling_ply, "comm_speed_log", target_plys, w, r)
+function ulx.fancyLogKeyed(calling_ply, key, targets, ...)
+	local L = ULib.ulx_lang
+	-- 服务端: 保留完整的 fancyLogAdmin 彩色渲染
+	ulx.fancyLogAdmin(calling_ply, L.T(key), targets, ...)
+	-- 客户端: 发送键+值, 每个玩家用自己的语言渲染
+	L.keyedBroadcast(key, ...)
 end

@@ -19,8 +19,6 @@ local function addSideCheckbox( textKey, convar, repconvar, marginTop )
 end
 addSideLabel("sv_alltalk")
 server.alltalkCombo = xlib.makecombobox{ dock=TOP, dockmargin={0,2,0,0}, w=140, repconvar="rep_sv_alltalk", isNumberConvar=true, choices={ T("sv_alltalk_local"), T("sv_alltalk_team"), T("sv_alltalk_near"), T("sv_alltalk_all") }, parent=sidepanel }
-addSideLabelM("sv_server_language", 20)
-server.langCombo = xlib.makecombobox{ dock=TOP, dockmargin={0,2,0,0}, w=140, repconvar="ulx_language", choices={ "简体中文", "English", "Русский", "文言文" }, parent=sidepanel }
 addSideCheckbox("sv_voice", xlib.ifListenHost("sv_voiceenable"), xlib.ifNotListenHost("rep_sv_voiceenable"))
 addSideCheckbox("sv_ai_disable", xlib.ifListenHost("ai_disabled"), xlib.ifNotListenHost("rep_ai_disabled"), 20)
 addSideCheckbox("sv_ai_ignore", xlib.ifListenHost("ai_ignoreplayers"), xlib.ifNotListenHost("rep_ai_ignoreplayers"))
@@ -117,13 +115,6 @@ server.processModules()
 xgui.hookEvent( "onProcessModules", nil, server.processModules, "serverSettingsProcessModules" )
 xgui.registerRefresh( "server_settings", function()
 	xgui.refreshLabels( server.sideLabels )
-	if server.langCombo then
-		local prevId = server.langCombo:GetSelectedID()
-		server.langCombo:Clear()
-		local langChoices = { xgui.T("lang_zhcn"), xgui.T("lang_en"), xgui.T("lang_ru"), xgui.T("lang_lzh") }
-		for _, v in ipairs( langChoices ) do server.langCombo:AddChoice( v ) end
-		if prevId and prevId <= #langChoices then server.langCombo:ChooseOptionID( prevId ) end
-	end
 	if server.alltalkCombo then
 		local prevId = server.alltalkCombo:GetSelectedID()
 		server.alltalkCombo:Clear()

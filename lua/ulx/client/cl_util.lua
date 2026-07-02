@@ -26,12 +26,12 @@ local function ULibRPC()
 	local args = net.ReadTable()
 	-- Security: check namespace whitelist before calling
 	if not isRpcAllowed(fn_string) then
-		Msg("[ULX] RPC 安全阻止: 函数 \"" .. tostring(fn_string) .. "\" 不在允许的命名空间中\n")
+		Msg(string.format("[ULX] " .. ULib.ulx_lang.T("rpc_security_blocked") .. "\n", tostring(fn_string)))
 		return
 	end
 	local success, fn = ULib.findVar( fn_string )
 	if not success or type( fn ) ~= "function" then
-		Msg("[ULX] RPC 错误: 无效的函数 \"" .. tostring(fn_string) .. "\"\n")
+		Msg(string.format("[ULX] " .. ULib.ulx_lang.T("rpc_invalid_function") .. "\n", tostring(fn_string)))
 		return
 	end
 	local max = 0

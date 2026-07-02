@@ -1,4 +1,5 @@
-local CAT = "移动"
+local L = ULib.ulx_lang
+local CAT = L.T("cat_movement")
 if SERVER then
 	util.AddNetworkString("ulx_crouchjump")
 	local cjData = {}
@@ -73,8 +74,7 @@ if SERVER then
 			d.crouchspeed = crouchspeed
 		end
 		sendSettings(target_plys, getData(target_plys[1]))
-		ulx.fancyLogAdmin(calling_ply, string.format("#A 启用了 #T 的蹲跳增强 (%.1fx跳力 + 蹲姿解锁 + %.1fx蹲速)",
-			multiplier, crouchspeed), target_plys)
+		ulx.fancyLogKeyed(calling_ply, "cj_enable_log", target_plys, multiplier, crouchspeed)
 	end
 	function ulx.uncrouchjump(calling_ply, target_plys)
 		for _, p in ipairs(target_plys) do
@@ -85,7 +85,7 @@ if SERVER then
 			d.crouchspeed = 1.0
 		end
 		sendSettings(target_plys, {active=false, multiplier=1.0, unlock=false, crouchspeed=1.0})
-		ulx.fancyLogAdmin(calling_ply, "#A 关闭了 #T 的蹲跳增强", target_plys)
+		ulx.fancyLogKeyed(calling_ply, "cj_disable_log", target_plys)
 	end
 	net.Receive("ulx_crouchjump", function(len, ply)
 		if not ply:query("ulx crouchjump") then return end
@@ -109,9 +109,9 @@ if SERVER then
 		end
 		sendSettings(targets, getData(targets[1]))
 		if active then
-			ulx.fancyLogAdmin(ply, "#A 应用了蹲跳参数", targets)
+			ulx.fancyLogAdmin(ply, L.T("cj_apply_log"), targets)
 		else
-			ulx.fancyLogAdmin(ply, "#A 关闭了蹲跳增强", targets)
+			ulx.fancyLogAdmin(ply, L.T("cj_disable_log"), targets)
 		end
 	end)
 	hook.Add("PlayerDisconnected", "ULXCrouchJumpCleanup", function(ply)
@@ -127,8 +127,8 @@ else
 end
 local cjCmd = ulx.command(CAT, "ulx crouchjump", ulx.crouchjump, "!crouchjump")
 cjCmd:addParam{ type = ULib.cmds.PlayersArg }
-cjCmd:addParam{ type = ULib.cmds.NumArg, min = 1.0, max = 10.0, default = 2.0, hint = "跳力倍率", ULib.cmds.optional }
-cjCmd:addParam{ type = ULib.cmds.NumArg, min = 1.0, max = 5.0,  default = 1.5, hint = "蹲走速度倍率", ULib.cmds.optional }
+cjCmd:addParam{ type = ULib.cmds.NumArg, min = 1.0, max = 10.0, default = 2.0, hint = L.T("hint_jump_power"), ULib.cmds.optional }
+cjCmd:addParam{ type = ULib.cmds.NumArg, min = 1.0, max = 5.0,  default = 1.5, hint = L.T("hint_crouch_speed"), ULib.cmds.optional }
 cjCmd:defaultAccess(ULib.ACCESS_ADMIN)
-cjCmd:help( "蹲跳增强，!uncrouchjump 关闭" )
+cjCmd:help( L.T("help_crouchjump") )
 cjCmd:setOpposite("ulx uncrouchjump", {_, _, 1.0, 1.0}, "!uncrouchjump")

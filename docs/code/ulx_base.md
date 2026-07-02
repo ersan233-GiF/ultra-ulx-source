@@ -35,8 +35,8 @@ ULX 命令系统的核心模块，提供：
 4. 添加到目标分类的 `ulx.cmdsByCategory`
 
 ### `ulx.help(ply)`
-显示帮助信息。按分类列出玩家有权使用的命令。
-- 自动换行 (每行最大 240 字符)
+显示帮助信息。按分类列出玩家有权使用的命令，输出到控制台。
+- 按分类分组, 命令按字母排序
 - 显示 footer: `ULX vX.XX - 共 N 条命令`
 
 ### `cc_ulx(ply, command, argv)`
@@ -90,5 +90,10 @@ ulx_base.lua
 ## 潜在问题
 
 1. **命令覆盖机制**: 遍历所有分类移除同名命令 O(n×m)，但通常命令数量不大
-2. **帮助输出**: 没有分页机制，大量命令时可能刷屏
+2. **帮助输出**: 使用 `ULib.console()` 逐行输出, 大量命令时控制台可能刷屏
 3. **废弃函数**: `logString`/`oppositeLogString` 已被标记废弃但未移除
+
+## v3.81 优化
+
+- **帮助系统简化**: 从 tsay/console 混合 + 240 字符自动换行 → 纯 `ULib.console()` 逐行输出, 与原版 ULX 风格一致
+- **移除 ucl guard**: `if ULib.ucl and ULib.ucl.registerAccess then` 守卫在完整模块中不必要

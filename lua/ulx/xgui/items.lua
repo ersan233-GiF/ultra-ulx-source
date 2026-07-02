@@ -175,14 +175,14 @@ function items.buildArgsList( classname )
 		makeBtn( T("items_spawn_btn") ).DoClick = function() sendSpawn( 1 ) end
 	end
 	if itype >= 2 then
-		local undoBtn = xlib.makebutton{ label = xgui.T("items_spawn_undo") or "撤回上一次", parent=items.argslist }
+		local undoBtn = xlib.makebutton{ label = xgui.T("items_spawn_undo"), parent=items.argslist }
 		undoBtn.xguiIgnore = true
 		undoBtn.DoClick = function()
 			net.Start( "ulx_items_spawn_undo" )
 			net.SendToServer()
 		end
 		items.argslist:Add( undoBtn ); undoBtn:SetZPos( z ); z = z + 1
-		local clearBtn = xlib.makebutton{ label = xgui.T("items_spawn_clear") or "清除所有", parent=items.argslist }
+		local clearBtn = xlib.makebutton{ label = xgui.T("items_spawn_clear"), parent=items.argslist }
 		clearBtn.xguiIgnore = true
 		clearBtn.DoClick = function()
 			net.Start( "ulx_items_spawn_clear" )

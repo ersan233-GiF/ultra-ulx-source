@@ -1,0 +1,77 @@
+--[[
+	Ultra ULX — 道具自动发现引擎 (Q Menu 原理)
+	扫描 weapons.GetList() / scripted_ents.GetList() 自动注册到 XGUI 道具面板
+
+	Type 规则:
+	  1 = 纯给予按钮
+	  2 = 实体生成 (数量滑块 + 给予 + 生成)
+	  3 = 武器+弹药 (主/副弹药, 仅 SMG/AR2 等双弹药武器)
+	  4 = 武器 (简单给予 + 生成, 适用于大多数 SWEP)
+	  5 = 纯生成 (数量滑块, 无给予)
+	  6 = 装置 (单次生成, 回血仪/充电仪等)
+]]
+local autoRegistered = false
+function ulx.autoDiscoverItems()
+	if autoRegistered then return end
+	autoRegistered = true
+
+	-- ============================================
+	-- 1. 自动发现 SWEP 武器 → type 4
+	-- ============================================
+	local sweps = weapons.GetList()
+	local weaponItems = {}
+	for _, swep in ipairs(sweps) do
+		if (swep.Spawnable == nil or swep.Spawnable == true)
+			and swep.ClassName
+			and swep.ClassName:find("^weapon_")
+			and not swep.ClassName:find("^weapon_base")
+			and not swep.ClassName:find("^weapon_tttbase") then
+			local class = swep.ClassName
+			local name = swep.PrintName or class
+			table.insert(weaponItems, {
+				class = class,
+				name  = name,
+				type  = 4,
+				access = "",
+				model = swep.WorldModel or "",
+			})
+		end
+	end
+	if #weaponItems > 0 then
+		ulx.registerItems(weaponItems, "[自动] MOD武器", {mounts = {}})
+	end
+
+	-- ============================================
+	-- 2. 自动发现 SENT 实体 → type 2
+	-- ============================================
+	local sents = scripted_ents.GetList()
+	local sentItems = {}
+	for _, sent in ipairs(sents) do
+		if sent.t and sent.t.Spawnable == true then
+			local class = sent.ClassName
+			local name = sent.t.PrintName or class
+			table.insert(sentItems, {
+				class = class,
+				name  = name,
+				type  = 2,
+				access = "",
+				model = sent.t.Model or "",
+			})
+		end
+	end
+	if #sentItems > 0 then
+		ulx.registerItems(sentItems, "[自动] MOD实体", {mounts = {}})
+	end
+
+	Msg("[ULX] 道具自动发现: " ..
+		#weaponItems .. " SWEPs, " ..
+		#sentItems .. " SENTs\n")
+end
+
+-- 在客户端 include 时立即扫描
+if CLIENT then
+	local ok, err = pcall(ulx.autoDiscoverItems)
+	if not ok then
+		Msg("[ULX] 道具自动发现跳过: " .. tostring(err) .. "\n")
+	end
+end

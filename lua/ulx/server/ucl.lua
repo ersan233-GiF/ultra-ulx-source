@@ -1165,9 +1165,6 @@ local function clReady( ply )
 	if ply.ulib_ready then return end
 	ply.ulib_ready = true
 	hook.Call( ULib.HOOK_LOCALPLAYERREADY, _, ply )
-	net.Start("ulx_version_check")
-	net.WriteString(ulx.VERSION)
-	net.Send(ply)
 end
 concommand.Add( "ulib_cl_ready", clReady )
 local function playerDisconnected( ply )

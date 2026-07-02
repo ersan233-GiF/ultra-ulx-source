@@ -1,63 +1,71 @@
 # ulx/init.lua - 服务端主初始化脚本
 
 > **路径**: `lua/ulx/init.lua`
-> **类型**: SERVER (仅在服务端执行)
-> **依赖**: ULib 框架、所有 shared/、server/、modules/ 子模块
+> **类型**: SERVER
+> **行数**: 95 (优化后，原 ~180)
+> **依赖**: ULib 框架
 
 ## 功能概述
 
-这是 Ultra ULX 的服务端入口文件，负责按顺序加载所有 ULX 子模块，注册网络消息，管理文件同步，以及配置语言切换。
+服务端入口，按顺序加载 ULX 子模块、注册 AddCSLuaFile、配置语言切换。
 
-## 加载流程
+## 加载顺序
 
-```mermaid
-sequenceDiagram
-    participant autorun
-    participant init.lua
-    participant shared
-    participant server
-    participant modules
-
-    autorun->>init.lua: include("ulx/init.lua")
-    init.lua->>init.lua: 防重入检查 (ulx._ultra)
-    init.lua->>init.lua: 创建 ulib/ultra_ulx 目录
-    init.lua->>shared: 加载 ulx4_ext, defines, misc, util, hook, tables
-    init.lua->>shared: 加载 player, messages, commands
-    init.lua->>server: 加载 concommand, srv_util, ucl, phys
-    init.lua->>server: 加载 player_ext, entity_ext
-    init.lua->>shared: 加载 plugin, cami, language
-    init.lua->>server: 加载 data, ulx_command, ulx_lib
-    init.lua->>shared: 加载 ulx_base
-    init.lua->>server: 加载 log
-    init.lua->>modules: 加载所有 sv/sh 模块
-    init.lua->>server: 加载 end.lua
-    init.lua->>init.lua: 注册 AddCSLuaFile (客户端文件)
-    init.lua->>init.lua: 注册文件同步 + 语言切换
+```
+防重入检查 → 核心基础设施 → 消息/命令 → 权限系统 → 语言 → 服务端核心 → 道具 → 模块 → 配置加载
 ```
 
-## 关键变量
+### 阶段 1: 核心基础设施
+`ulx4_ext` → `defines` → `misc` → `util` → `hook` → `tables` → `player`(shared) → `player`(server) → `bans`
 
-| 变量 | 类型 | 说明 |
-|------|------|------|
-| `ulx._ultra` | boolean | 防重入标志，设为 true 后再次加载会跳过 |
-| `ULib.consoleCommand` | function | 控制台命令执行函数，兜底为 `game.ConsoleCommand` |
-| `ulx.SYNC_FILES` | table | 需要同步到客户端的核心文件列表 |
-| `ulx._sync_cache` | table | 文件 CRC 缓存 |
-| `ulx._sync_ready` | boolean | 同步缓存是否就绪 |
+### 阶段 2: 消息+命令
+`messages` → `commands` → `concommand` → `srv_util`
 
-## 模块加载列表
+### 阶段 3: 权限系统
+`sh_ucl` → `ucl` → `phys` → `player_ext` → `entity_ext`
 
-### 共享模块 (shared/)
-- `ulx4_ext.lua` — 扩展层 (parseTime, table utils)
-- `defines.lua` — ULib 核心定义和 Hooks
-- `misc.lua` — 杂项工具
-- `util.lua` — HL2 工具
-- `hook.lua` — Hook 系统
-- `tables.lua` — 表操作
-- `player.lua` — 玩家函数
-- `messages.lua` — 消息系统
-- `commands.lua` — 命令参数类型
-- `sh_ucl.lua` — 共享 UCL
+### 阶段 4: 语言+插件
+`plugin` → `cami_global` → `cami_ulib` → `language`
+
+### 阶段 5: 服务端核心
+`data` → `ulx_lib` → `ulx_command` → `ulx_base` → `log`
+
+### 阶段 6: 道具系统
+`items/init` → 遍历 `ulx.ITEM_FILES`
+
+### 阶段 7: 模块加载 (file.Find 自动发现)
+
+```lua
+local sv_modules = file.Find("ulx/modules/sv/*.lua", "LUA")
+local sh_modules = file.Find("ulx/modules/sh/*.lua", "LUA")
+local cl_modules = file.Find("ulx/modules/cl/*.lua", "LUA")
+for _, f in ipairs(sv_modules) do safeInclude("sv", f) end
+for _, f in ipairs(sh_modules) do safeInclude("sh", f) end
+```
+
+与原版 ULX 一致，所有模块通过 `file.Find` 自动发现，无需手动维护模块列表。
+
+## 关键设计
+
+### safeInclude
+用 `pcall(include, ...)` 包装模块加载, 一个模块加载失败不影响后续模块。
+
+### 延迟加载 (deferred)
+**已移除** — 所有模块现在通过 `file.Find` 统一加载，与原版 ULX 行为一致。
+添加新模块只需放入 `modules/sv/` 或 `modules/sh/` 目录，无需修改任何代码。
+
+### 语言切换
+通过 `ulx_language` cvar 和 `ULibReplicatedCvarChanged` hook 实现运行时语言切换。
+
+## v3.81 优化记录
+
+| 移除项 | 原因 |
+|--------|------|
+| `cleanupMemory()` + PreCleanupMap/ShutDown hooks | GMod 自身管理 timer/hook 生命周期 |
+| `rebuildSyncCache()` + 同步 net.Receive | 文件 CRC 同步系统过度设计 |
+| `UltraULX_ReloadModules()` | 命令重注册机制在单实例下无意义 |
+| `ulx_file_sync_manifest` net 消息 | 已移除服务端同步逻辑 |
+
 - `plugin.lua` — 插件系统
 - `cami_global.lua` — CAMI 全局
 - `cami_ulib.lua` — CAMI-ULib

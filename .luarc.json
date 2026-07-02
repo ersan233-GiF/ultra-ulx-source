@@ -8,8 +8,12 @@
       "lua/?.lua",
       "lua/?/init.lua"
     ],
-    "nonstandardSymbol": ["+=", "-=", "*=", "/=", "%=", "^=", "..=", "||", "&&", "!", "!=", "continue"]
+    "nonstandardSymbol": [
+      "+=", "-=", "*=", "/=", "%=", "^=", "..=",
+      "||", "&&", "!", "!=", "continue"
+    ]
   },
+  "runtime.plugin": "",
   "workspace": {
     "library": [],
     "checkThirdParty": false,
@@ -19,31 +23,63 @@
       ".history",
       ".git",
       "docs",
-      "node_modules"
+      "node_modules",
+      "scripts"
     ]
   },
   "diagnostics": {
     "enable": true,
     "disable": [
       "undefined-global",
-      "lowercase-global",
-      "unused-local",
-      "unused-vararg"
+      "lowercase-global"
     ],
     "globals": [
       "SERVER", "CLIENT", "GAMEMODE", "GM",
+      "VERSION", "VERSIONSTRING", "BRANCH",
+      "SYSTEM", "istable", "isfunction", "isnumber", "isstring",
+      "isbool", "isentity", "isangle", "isvector",
       "Msg", "MsgC", "MsgN", "print",
-      "Error", "ErrorNoHalt",
-      "include", "AddCSLuaFile",
+      "Error", "ErrorNoHalt", "error",
+      "include", "AddCSLuaFile", "CompileFile", "CompileString",
+      "RunString", "PrecacheModel", "PrecacheSentenceFile",
+      "PrecacheScene", "format", "tostring", "tonumber", "type",
+      "setmetatable", "getmetatable", "rawget", "rawset",
+      "pairs", "ipairs", "next", "select", "unpack",
+      "string", "table", "math", "os", "io", "debug",
+      "bit", "coroutine", "package",
       "player", "ents", "net", "hook", "timer",
       "util", "file", "game", "sql", "engine",
-      "concommand", "cvars",
+      "constraint", "duplicator", "undo", "cleanup",
+      "concommand", "cvars", "weapons", "vehicles",
+      "navmesh", "ai", "effect", "gmod", "system",
+      "render", "surface", "draw", "input", "vgui",
+      "chat", "gui", "sound", "video", "properties",
+      "cookie", "http", "steamworks", "workshop",
+      "DModelPanel", "DPropertySheet", "DFrame", "DPanel",
+      "DButton", "DLabel", "DTextEntry", "DCheckBox",
+      "DComboBox", "DListView", "DTree", "DScrollPanel",
       "IsValid", "LocalPlayer", "FindMetaTable",
-      "Color", "Vector", "Angle",
+      "Color", "Vector", "Angle", "DamageInfo",
       "GetConVar", "CreateConVar", "GetConVarString",
       "GetConVarNumber", "GetConVarBool", "RunConsoleCommand",
-      "CurTime", "RealTime", "SysTime", "FrameTime",
-      "ULib", "ulx", "CAMI", "xgui", "xlib"
+      "CurTime", "UnPredictedCurTime", "RealTime", "SysTime",
+      "FrameTime", "RealFrameTime",
+      "table.Copy", "table.HasValue", "table.Count",
+      "table.Add", "table.RemoveByValue", "table.GetKeys",
+      "table.SortByKey", "table.SortByMember",
+      "table.Inherit", "table.CollapseKeyValue",
+      "string.Trim", "string.Explode", "string.Split",
+      "string.ToMinutesSeconds", "string.ToMinutesSecondsMilliseconds",
+      "string.FormattedTime", "string.NiceSize",
+      "string.Comma", "string.SetChar", "string.GetChar",
+      "util.CRC", "util.SteamIDTo64", "util.SteamIDFrom64",
+      "util.JSONToTable", "util.TableToJSON",
+      "util.Compress", "util.Decompress",
+      "util.NetworkIDTo64", "util.Base64Encode", "util.Base64Decode",
+      "ULib", "ulx", "CAMI", "xgui", "xlib",
+      "GetGlobalString", "GetGlobalBool", "GetGlobalInt",
+      "SetGlobalString", "SetGlobalBool", "SetGlobalInt",
+      "OBJECTIVE_LOST", "OBJECTIVE_NONE"
     ]
   },
   "format": {

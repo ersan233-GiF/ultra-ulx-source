@@ -124,5 +124,5 @@ function ulx.getMountedGames()
 	return r
 end
 
-ulx.ITEM_FILES = { "weapons_hl2.lua", "weapons_css.lua", "tools.lua", "ammo.lua", "props.lua", "seats.lua", "vehicles.lua" }
+ulx.ITEM_FILES = { "weapons_hl2.lua", "weapons_css.lua", "tools.lua", "ammo.lua", "props.lua", "seats.lua", "vehicles.lua", "auto_discover.lua" }
 Msg( "[ULX] 道具热检测注册引擎已初始化 (已挂载: " .. table.concat(ulx.getMountedGames(), ", ") .. ")\n" )

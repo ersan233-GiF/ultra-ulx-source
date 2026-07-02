@@ -1,4 +1,5 @@
-local CATEGORY_NAME = "工具"
+local L = ULib.ulx_lang
+local CATEGORY_NAME = L.T("cat_utility")
 function ulx.who( calling_ply, steamid )
 	if not steamid or steamid == "" then
 		ULib.console( calling_ply, "ID  Name                            Group" )
@@ -7,28 +8,28 @@ function ulx.who( calling_ply, steamid )
 		end
 	else
 		local d = ULib.ucl.getUserInfoFromID( steamid )
-		if not d then ULib.console( calling_ply, "未找到该 ID 的信息" )
+		if not d then ULib.console( calling_ply, L.T("util_id_not_found") )
 		else
 			ULib.console( calling_ply, string.format( "   ID: %s\n Name: %s\nGroup: %s", steamid, d.name, d.group ) )
 		end
 	end
 end
 local who = ulx.command( CATEGORY_NAME, "ulx who", ulx.who )
-who:addParam{ type=ULib.cmds.StringArg, hint="SteamID", ULib.cmds.optional }
+who:addParam{ type=ULib.cmds.StringArg, hint="steamid", ULib.cmds.optional }
 who:defaultAccess( ULib.ACCESS_ALL )
-who:help( "查看当前在线用户的信息." )
+who:help( L.T("help_who") )
 function ulx.versionCmd( calling_ply )
-	local v = ulx.VERSION_STR or (ulx.version and string.format("v%.2f", ulx.version)) or "v3.81"
+	local v = "v" .. string.format("%.2f", ulx.version)
 	ULib.tsay( calling_ply, string.format( "Ultra ULX %s | ULX %s | ULib %s", v, ULib.pluginVersionStr("ULX"), ULib.pluginVersionStr("ULib") ), true )
 end
 local version = ulx.command( CATEGORY_NAME, "ulx version", ulx.versionCmd, "!version" )
 version:defaultAccess( ULib.ACCESS_ALL )
-version:help( "查看版本信息." )
+version:help( L.T("help_version") )
 function ulx.map( calling_ply, map, gamemode )
 	if not gamemode or gamemode == "" then
-		ulx.fancyLogAdmin( calling_ply, "#A 更换地图为 #s", map )
+		ulx.fancyLogKeyed(calling_ply, "util_map_log", map )
 	else
-		ulx.fancyLogAdmin( calling_ply, "#A 更换地图为 #s (模式: #s)", map, gamemode )
+		ulx.fancyLogKeyed(calling_ply, "util_map_gm_log", map, gamemode )
 	end
 	if gamemode and gamemode ~= "" then
 		game.ConsoleCommand( "gamemode " .. gamemode .. "\n" )
@@ -36,50 +37,50 @@ function ulx.map( calling_ply, map, gamemode )
 	game.ConsoleCommand( "changelevel " .. map ..  "\n" )
 end
 local map = ulx.command( CATEGORY_NAME, "ulx map", ulx.map, "!map" )
-map:addParam{ type=ULib.cmds.StringArg, completes=ulx.maps, hint="地图", error="invalid map \"%s\" specified", ULib.cmds.restrictToCompletes }
-map:addParam{ type=ULib.cmds.StringArg, completes=ulx.gamemodes, hint="游戏模式", error="invalid gamemode \"%s\" specified", ULib.cmds.restrictToCompletes, ULib.cmds.optional }
+map:addParam{ type=ULib.cmds.StringArg, completes=ulx.maps, hint="map", error=L.T("util_invalid_map"), ULib.cmds.restrictToCompletes }
+map:addParam{ type=ULib.cmds.StringArg, completes=ulx.gamemodes, hint="gamemode", error=L.T("util_invalid_gamemode"), ULib.cmds.restrictToCompletes, ULib.cmds.optional }
 map:defaultAccess( ULib.ACCESS_SUPERADMIN )
-map:help( "更换地图和游戏模式." )
+map:help( L.T("help_map") )
 function ulx.kick( calling_ply, target_ply, reason )
 	if target_ply:IsListenServerHost() then
-		ULib.tsayError( calling_ply, "该玩家免疫踢出", true )
+		ULib.tsayError( calling_ply, L.T("util_kick_immune"), true )
 		return
 	end
 	if reason and reason ~= "" then
-		ulx.fancyLogAdmin( calling_ply, "#A kicked #T (#s)", target_ply, reason )
+		ulx.fancyLogKeyed(calling_ply, "util_kick_reason_log", target_ply, reason )
 	else
 		reason = nil
-		ulx.fancyLogAdmin( calling_ply, "#A kicked #T", target_ply )
+		ulx.fancyLogKeyed(calling_ply, "util_kick_log", target_ply )
 	end
 	ULib.queueFunctionCall( ULib.kick, target_ply, reason, calling_ply )
 end
 local kick = ulx.command( CATEGORY_NAME, "ulx kick", ulx.kick, "!kick" )
 kick:addParam{ type=ULib.cmds.PlayerArg }
-kick:addParam{ type=ULib.cmds.StringArg, hint="原因", ULib.cmds.optional, ULib.cmds.takeRestOfLine, completes=ulx.common_kick_reasons }
+kick:addParam{ type=ULib.cmds.StringArg, hint="reason", ULib.cmds.optional, ULib.cmds.takeRestOfLine, completes=ulx.common_kick_reasons }
 kick:defaultAccess( ULib.ACCESS_ADMIN )
-kick:help( "踢出目标." )
+kick:help( L.T("help_kick") )
 function ulx.ban( calling_ply, target_ply, minutes, reason )
 	if target_ply:IsListenServerHost() or target_ply:IsBot() then
-		ULib.tsayError( calling_ply, "该玩家免疫封禁", true )
+		ULib.tsayError( calling_ply, L.T("util_ban_immune"), true )
 		return
 	end
-	local time = "for #s"
-	if minutes == 0 then time = "永久封禁" end
-	local str = "#A banned #T " .. time
+	local time = "#s"
+	if minutes == 0 then time = L.T("perm_ban") end
+	local str = L.T("util_ban_log") .. " " .. time
 	if reason and reason ~= "" then str = str .. " (#s)" end
 	ulx.fancyLogAdmin( calling_ply, str, target_ply, minutes ~= 0 and ULib.secondsToStringTime( minutes * 60 ) or reason, reason )
 	ULib.queueFunctionCall( ULib.kickban, target_ply, minutes, reason, calling_ply )
 end
 local ban = ulx.command( CATEGORY_NAME, "ulx ban", ulx.ban, "!ban", false, false, true )
 ban:addParam{ type=ULib.cmds.PlayerArg }
-ban:addParam{ type=ULib.cmds.NumArg, hint="分钟, 0为永久", ULib.cmds.optional, ULib.cmds.allowTimeString, min=0 }
-ban:addParam{ type=ULib.cmds.StringArg, hint="原因", ULib.cmds.optional, ULib.cmds.takeRestOfLine, completes=ulx.common_kick_reasons }
+ban:addParam{ type=ULib.cmds.NumArg, hint="ban_minutes", ULib.cmds.optional, ULib.cmds.allowTimeString, min=0 }
+ban:addParam{ type=ULib.cmds.StringArg, hint="reason", ULib.cmds.optional, ULib.cmds.takeRestOfLine, completes=ulx.common_kick_reasons }
 ban:defaultAccess( ULib.ACCESS_ADMIN )
-ban:help( "封禁目标." )
+ban:help( L.T("help_ban") )
 function ulx.banid( calling_ply, steamid, minutes, reason )
 	steamid = steamid:upper()
 	if not ULib.isValidSteamID( steamid ) then
-		ULib.tsayError( calling_ply, "无效的 SteamID。" )
+		ULib.tsayError( calling_ply, L.T("util_invalid_steamid") )
 		return
 	end
 	local name, target_ply
@@ -92,12 +93,12 @@ function ulx.banid( calling_ply, steamid, minutes, reason )
 		end
 	end
 	if target_ply and (target_ply:IsListenServerHost() or target_ply:IsBot()) then
-		ULib.tsayError( calling_ply, "该玩家免疫封禁", true )
+		ULib.tsayError( calling_ply, L.T("util_ban_immune"), true )
 		return
 	end
-	local time = "for #s"
-	if minutes == 0 then time = "永久封禁" end
-	local str = "#A banned steamid #s "
+	local time = "#s"
+	if minutes == 0 then time = L.T("perm_ban") end
+	local str = L.T("util_banid_log") .. " #s "
 	local displayid = steamid
 	if name then
 		displayid = displayid .. "(" .. name .. ") "
@@ -108,39 +109,39 @@ function ulx.banid( calling_ply, steamid, minutes, reason )
 	ULib.queueFunctionCall( ULib.addBan, steamid, minutes, reason, name, calling_ply )
 end
 local banid = ulx.command( CATEGORY_NAME, "ulx banid", ulx.banid, "!banid", false, false, true )
-banid:addParam{ type=ULib.cmds.StringArg, hint="SteamID" }
-banid:addParam{ type=ULib.cmds.NumArg, hint="分钟, 0为永久", ULib.cmds.optional, ULib.cmds.allowTimeString, min=0 }
-banid:addParam{ type=ULib.cmds.StringArg, hint="原因", ULib.cmds.optional, ULib.cmds.takeRestOfLine, completes=ulx.common_kick_reasons }
+banid:addParam{ type=ULib.cmds.StringArg, hint="steamid" }
+banid:addParam{ type=ULib.cmds.NumArg, hint="ban_minutes", ULib.cmds.optional, ULib.cmds.allowTimeString, min=0 }
+banid:addParam{ type=ULib.cmds.StringArg, hint="reason", ULib.cmds.optional, ULib.cmds.takeRestOfLine, completes=ulx.common_kick_reasons }
 banid:defaultAccess( ULib.ACCESS_SUPERADMIN )
-banid:help( "通过 SteamID 封禁玩家." )
+banid:help( L.T("help_banid") )
 function ulx.unban( calling_ply, steamid )
 	steamid = steamid:upper()
 	if not ULib.isValidSteamID( steamid ) then
-		ULib.tsayError( calling_ply, "无效的 SteamID。" )
+		ULib.tsayError( calling_ply, L.T("util_invalid_steamid") )
 		return
 	end
 	local name = ULib.bans[ steamid ] and ULib.bans[ steamid ].name
 	ULib.unban( steamid, calling_ply )
 	if name then
-		ulx.fancyLogAdmin( calling_ply, "#A unbanned steamid #s", steamid .. " (" .. name .. ")" )
+		ulx.fancyLogKeyed(calling_ply, "util_unban_log", steamid .. " (" .. name .. ")" )
 	else
-		ulx.fancyLogAdmin( calling_ply, "#A unbanned steamid #s", steamid )
+		ulx.fancyLogKeyed(calling_ply, "util_unban_log", steamid )
 	end
 end
 local unban = ulx.command( CATEGORY_NAME, "ulx unban", ulx.unban, "!unban", false, false, true )
-unban:addParam{ type=ULib.cmds.StringArg, hint="SteamID" }
+unban:addParam{ type=ULib.cmds.StringArg, hint="steamid" }
 unban:defaultAccess( ULib.ACCESS_ADMIN )
-unban:help( "解除 SteamID 的封禁." )
+unban:help( L.T("help_unban") )
 function ulx.noclip( calling_ply, target_plys )
 	if not target_plys[ 1 ]:IsValid() then
-		Msg( "You are god, you are not constrained by walls built by mere mortals.\n" )
+		Msg( "你是神, 凡人建造的墙壁无法束缚你.\n" )
 		return
 	end
 	local affected_plys = {}
 	for i=1, #target_plys do
 		local v = target_plys[ i ]
 		if v.NoNoclip then
-			ULib.tsayError( calling_ply, v:Nick() .. " 目前不能使用穿墙模式。", true )
+			ULib.tsayError( calling_ply, v:Nick() .. L.T("util_noclip_blocked"), true )
 		else
 			if v:GetMoveType() == MOVETYPE_WALK then
 				v:SetMoveType( MOVETYPE_NOCLIP )
@@ -174,7 +175,7 @@ function ulx.noclip( calling_ply, target_plys )
 				local steamid64 = v:SteamID64()
 				timer.Remove( "AdminObserver_" .. steamid64 )
 			else
-				ULib.tsayError( calling_ply, v:Nick() .. " 目前不能使用穿墙模式。", true )
+				ULib.tsayError( calling_ply, v:Nick() .. L.T("util_noclip_blocked"), true )
 			end
 		end
 	end
@@ -182,7 +183,7 @@ end
 local noclip = ulx.command( CATEGORY_NAME, "ulx noclip", ulx.noclip, "!noclip" )
 noclip:addParam{ type=ULib.cmds.PlayersArg, ULib.cmds.optional }
 noclip:defaultAccess( ULib.ACCESS_ADMIN )
-noclip:help( "切换目标的穿墙(noclip)模式。" )
+noclip:help( L.T("help_noclip") )
 function ulx.spectate( calling_ply, target_ply )
 	if not calling_ply:IsValid() then
 		Msg( "无法从专用服务器控制台进行观察。\n" )
@@ -241,7 +242,7 @@ end
 local spectate = ulx.command( CATEGORY_NAME, "ulx spectate", ulx.spectate, "!spectate", true )
 spectate:addParam{ type=ULib.cmds.PlayerArg, target="!^" }
 spectate:defaultAccess( ULib.ACCESS_ADMIN )
-spectate:help( "观察目标玩家." )
+spectate:help( L.T("help_spectate") )
 function ulx.addForcedDownload( path )
 	if ULib.fileIsDir( path ) then
 		local files = ULib.filesInDir( path )
@@ -327,11 +328,11 @@ function ulx.debuginfo( calling_ply )
 end
 local debuginfo = ulx.command( CATEGORY_NAME, "ulx debuginfo", ulx.debuginfo )
 debuginfo:defaultAccess( ULib.ACCESS_SUPERADMIN )
-debuginfo:help( "导出调试信息到文件." )
+debuginfo:help( L.T("help_debuginfo") )
 function ulx.resettodefaults( calling_ply, param )
 	if param ~= "FORCE" then
-		local str = "Are you SURE about this? It will remove all Ultra ULX config files and reset to defaults!"
-		local str2 = "如果确定，请输入 \"ulx resettodefaults FORCE\""
+		local str = L.T("util_reset_warning")
+		local str2 = L.T("util_reset_confirm")
 		if calling_ply:IsValid() then
 			ULib.tsayError( calling_ply, str, true )
 			ULib.tsayError( calling_ply, str2, true )
@@ -351,18 +352,18 @@ function ulx.resettodefaults( calling_ply, param )
 	if sql.TableExists( "ulib_bans" ) then
 		sql.Query( "DROP TABLE ulib_bans" )
 	end
-	local str = "请切换地图以完成重置。注意：data/ulib/ (用户/组权限) 未被删除，如需重置请手动操作。"
+	local str = L.T("util_reset_done")
 	if calling_ply:IsValid() then
 		ULib.tsayError( calling_ply, str, true )
 	else
 		Msg( str .. "\n" )
 	end
-	ulx.fancyLogAdmin( calling_ply, "#A 重置了 Ultra ULX 配置（保留 data/ulib/ 权限文件）" )
+	ulx.fancyLogKeyed(calling_ply, "util_reset_log" )
 end
 local resettodefaults = ulx.command( CATEGORY_NAME, "ulx resettodefaults", ulx.resettodefaults )
 resettodefaults:addParam{ type=ULib.cmds.StringArg, ULib.cmds.optional }
 resettodefaults:defaultAccess( ULib.ACCESS_SUPERADMIN )
-resettodefaults:help( "重置 Ultra ULX 配置为默认值（仅 data/ultra_ulx/ 目录下的文件）。" )
+resettodefaults:help( L.T("help_resettodefaults") )
 if SERVER then
 	local ulx_kickAfterNameChanges = 			ulx.convar( "kickAfterNameChanges", "0", "<number> - Players can only change their name x times every ulx_kickAfterNameChangesCooldown seconds. 0 to disable.", ULib.ACCESS_ADMIN )
 	local ulx_kickAfterNameChangesCooldown = 	ulx.convar( "kickAfterNameChangesCooldown", "60", "<time> - Players can change their name ulx_kickAfterXNameChanges times every x seconds.", ULib.ACCESS_ADMIN )

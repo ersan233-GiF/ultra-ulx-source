@@ -2,7 +2,7 @@ if ulx and ulx._ultra then return end
 ULib = ULib or {}
 ulx = ulx or {}
 ulx._ultra = true
-Msg("[ULX] 客户端模块加载中... (" .. os.date("%H:%M:%S") .. ")\n")
+Msg("[ULX] " .. (ULib.ulx_lang and ULib.ulx_lang.T("init_cl_loading") or "Client modules loading...") .. " (" .. os.date("%H:%M:%S") .. ")\n")
 include("ulx/shared/defines.lua")
 include("ulx/shared/misc.lua")
 include("ulx/shared/util.lua")
@@ -28,12 +28,8 @@ local function safeInclude(dir, file)
 	local ok, err = pcall(include, "ulx/modules/" .. dir .. "/" .. file)
 	if not ok then ErrorNoHalt("[ULX] Client module load failed: " .. file .. " - " .. tostring(err) .. "\n") end
 end
-local cl_modules = { "motdmenu.lua", "uteam.lua", "xgui_client.lua", "xgui_helpers.lua", "xlib.lua" }
-local sh_modules = {
-	"chat.lua", "community.lua", "extras.lua", "fun.lua", "menus.lua",
-	"rcon.lua", "teleport.lua", "user.lua", "userhelp.lua", "util.lua", "vote.lua",
-	"bhop.lua", "crouchjump.lua", "coord.lua"
-}
+local cl_modules = file.Find("ulx/modules/cl/*.lua", "LUA")
+local sh_modules = file.Find("ulx/modules/sh/*.lua", "LUA")
 for _, f in ipairs(cl_modules) do safeInclude("cl", f) end
 for _, f in ipairs(sh_modules) do safeInclude("sh", f) end
 local needs_auth = {}
@@ -56,46 +52,3 @@ function authPlayerIfReady(ply, userid)
 		needs_auth[userid] = true
 	end
 end
-local syncState = { done = false, retryScheduled = false }
-net.Receive("ulx_file_sync_manifest", function()
-	if syncState.done then return end
-	if syncState.retryScheduled then return end
-	local serverVer = net.ReadString()
-	local fileCount = net.ReadUInt(16)
-	local mismatchedFiles = {}
-	for _ = 1, fileCount do
-		local relPath = net.ReadString()
-		local serverCRC = net.ReadString()
-		local localContent = file.Read(relPath, "GAME") or ""
-		local localCRC = localContent ~= "" and util.CRC(localContent) or ""
-		if localCRC ~= serverCRC then
-			mismatchedFiles[#mismatchedFiles + 1] = relPath
-		end
-	end
-	if #mismatchedFiles == 0 then
-		syncState.done = true
-		Msg("[ULX] 所有核心文件哈希一致，无需同步\n")
-		return
-	end
-	Msg("[ULX] 警告: 检测到 " .. #mismatchedFiles .. " 个核心文件与服务端不一致\n")
-	Msg("[ULX] 建议重新安装 Ultra ULX 插件以确保功能正常\n")
-	Msg("[ULX] 不一致的文件:\n")
-	for _, f in ipairs(mismatchedFiles) do
-		Msg("  - " .. f .. "\n")
-	end
-	syncState.done = true
-end)
-local versionSynced = false
-net.Receive("ulx_version_check", function()
-	if versionSynced then return end
-	versionSynced = true
-	local serverVer = net.ReadString()
-	local clientVer = (ulx and ulx.VERSION) or "0"
-	if serverVer == clientVer then
-		Msg("[ULX] 版本一致 (" .. clientVer .. ")，无需同步\n")
-		return
-	end
-	Msg("[ULX] 版本差异: 本地 " .. clientVer .. " / 服务端 " .. serverVer .. "，请求文件清单…\n")
-	net.Start("ulx_file_sync_manifest")
-	net.SendToServer()
-end)

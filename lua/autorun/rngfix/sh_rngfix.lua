@@ -1,4 +1,9 @@
 AddCSLuaFile()
+-- 加载实际斜坡补偿逻辑 (嵌套目录不会被 GMod autorun 自动扫描)
+if SERVER then
+	include("rngfix/lua/rngfix/sh_rngfix.lua")
+	AddCSLuaFile("rngfix/lua/rngfix/sh_rngfix.lua")
+end
 local function rngfix_Apply()
 	local fixCvars = {
 		"sv_massreport", "sv_minrate", "sv_minupdaterate",

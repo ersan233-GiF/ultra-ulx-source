@@ -35,25 +35,20 @@ else
 fi
 echo ""
 
-# ── 检查2: 真正的语法错误 —— 孤立的 ]] 或 [[ (不在块注释中) ──
+# ── 检查2: 真正的语法错误 —— 孤立的 ]] (不在块注释中) ──
 echo -e "${CYAN}[2/6] 检查语法错误 (孤立的 ]] 等)...${NC}"
-# 只检查纯代码行中的 ]]（排除了正常的 --[[...]] 闭合）
+# 只检查纯代码行中的 ]]（独立成行且前面无 --[[ 配对）
 STRAY_SYNTAX=$(grep -rn "^\]\]$" "$LUA_DIR" --include="*.lua" | while IFS=: read f l _; do
-  # 检查前面3行是否有 --[[ 或 [[ 开头
-  if ! head -n "$l" "$f" | tail -n 4 | grep -qE "^--\[\[|^\[\["; then
+  # 检查前面若干行是否有未闭合的 --[[ 开头
+  if ! head -n "$l" "$f" | tail -n 10 | grep -qE "^--\[\["; then
     echo "$f:$l: 孤立的 ]]"
   fi
 done)
-# 检查代码行中间嵌入的 ]]
-STRAY_MID=$(grep -rn "[^-\[]\]\]" "$LUA_DIR" --include="*.lua" | grep -v "\.history" | grep -v "^[[:space:]]*--" | grep -v "^[[:space:]]*$" | head -5 || true)
+# 注: 移除了对代码行中间 ]] 的误报检测 (需要完整词法分析才能准确判断, 简单正则会把正常注释结尾也报错)
 if [ -n "$STRAY_SYNTAX" ]; then
   echo -e "${RED}  ✗ 发现孤立的 ]]:${NC}"
   echo "$STRAY_SYNTAX"
   ((ERRORS++))
-elif [ -n "$STRAY_MID" ]; then
-  echo -e "${YELLOW}  ⚠ 代码行中有 ]]，请确认:${NC}"
-  echo "$STRAY_MID"
-  ((WARNINGS++))
 else
   echo -e "${GREEN}  ✓ 通过${NC}"
 fi

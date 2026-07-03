@@ -44,18 +44,19 @@ function ulx.autoDiscoverItems()
 	-- ============================================
 	-- 2. 自动发现 SENT 实体 → type 2
 	-- ============================================
+	-- scripted_ents.GetList() 返回关联表: key 是 class 名, value 含 .t(ENT表). 须用 pairs 且取 key 作 class.
 	local sents = scripted_ents.GetList()
 	local sentItems = {}
-	for _, sent in ipairs(sents) do
-		if sent.t and sent.t.Spawnable == true then
-			local class = sent.ClassName
-			local name = sent.t.PrintName or class
+	for class, sent in pairs(sents) do
+		local t = sent.t or sent
+		-- 放宽为 truthy 判定(部分插件 Spawnable 非布尔 true); class 判空防 _itemIndex[nil] 报错
+		if class and t and t.Spawnable then
 			table.insert(sentItems, {
 				class = class,
-				name  = name,
+				name  = t.PrintName or class,
 				type  = 2,
 				access = "",
-				model = sent.t.Model or "",
+				model = t.Model or "",
 			})
 		end
 	end

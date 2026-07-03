@@ -36,7 +36,8 @@ local function isGameMounted( gameName )
 	}
 	local p = checks[gameName:lower()]
 	if p and file.Exists(p, "GAME") then mountCache[gameName] = true; return true end
-	mountCache[gameName] = false; return false
+	-- 只缓存已确认挂载的正结果: 早期(mount 未就绪)可能误报 false, 缓存 false 会永久跳过已挂载游戏
+	return false
 end
 
 local function isItemAvailable( it )
@@ -92,7 +93,7 @@ function ulx.getItemsByCategory( filterPly )
 		if items then
 			local v = {}
 			for _, it in ipairs(items) do
-				if not it.access or it.access == "" or (filterPly and filterPly:query(it.access)) then
+				if not it.access or it.access == "" or (IsValid(filterPly) and filterPly:query(it.access)) then
 					table.insert(v, it)
 				end
 			end

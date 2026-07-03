@@ -18,14 +18,16 @@ function ULib.explode( separator, str, limit )
 	local t = {}
 	local curpos = 1
 	while true do
+		-- 达到上限: 把剩余整段作为最后一个元素, 保证元素数=limit 且不丢弃末段数据
+		if limit and #t == limit - 1 then
+			table.insert( t, str:sub( curpos ) )
+			break
+		end
 		local newpos, endpos = str:find( separator, curpos )
 		if newpos ~= nil then
 			table.insert( t, str:sub( curpos, newpos - 1 ) )
 			curpos = endpos + 1
 		else
-			if limit and #t > limit then
-				return t
-			end
 			table.insert( t, str:sub( curpos ) )
 			break
 		end

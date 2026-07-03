@@ -5,6 +5,13 @@ function ulx.psay( calling_ply, target_ply, message )
 		ULib.tsayError( calling_ply, L.T("chat_psay_self"), true )
 		return
 	end
+	-- 实际投递私聊内容给目标与发送者 (原实现只记日志, 目标收不到消息)
+	local fromNick = calling_ply:IsValid() and calling_ply:Nick() or L.T("console")
+	local toNick   = target_ply:Nick()
+	ULib.tsayColor( target_ply, false, ULib.COLOR_INFO, "(" .. fromNick .. " → " .. L.T("cmd_psay") .. ") ", color_white, message )
+	if calling_ply:IsValid() then
+		ULib.tsayColor( calling_ply, false, ULib.COLOR_INFO, "(" .. L.T("cmd_psay") .. " → " .. toNick .. ") ", color_white, message )
+	end
 	ulx.fancyLogKeyed(_, "chat_psay_log_format", { target_ply, calling_ply }, calling_ply, target_ply, message )
 end
 local psay = ulx.command( CATEGORY_NAME, "ulx psay", ulx.psay, "!p", true )

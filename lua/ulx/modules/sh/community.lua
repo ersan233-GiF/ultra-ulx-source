@@ -518,13 +518,18 @@ if SERVER then
 	end
 end
 if SERVER then
-	local disguisedPlayers = {}
+	-- GMod 原生无 Player:SetName, 通过 GM:GetPlayerName 覆盖显示名
+	-- disguisedNames[sid] = 伪装后要显示的名字 (存在即处于伪装状态)
+	local disguisedNames = {}
+	hook.Add("GetPlayerName", "ULXDisguiseName", function(ply)
+		local name = disguisedNames[ply:SteamID()]
+		if name then return name end
+	end)
 	function ulx.disguise(calling_ply, target_ply, disguise_target, should_restore)
+		local sid = target_ply:SteamID()
 		if should_restore then
-			local sid = target_ply:SteamID()
-			if disguisedPlayers[sid] then
-				target_ply:SetName(disguisedPlayers[sid])
-				disguisedPlayers[sid] = nil
+			if disguisedNames[sid] then
+				disguisedNames[sid] = nil
 				ulx.fancyLogKeyed(calling_ply, "comm_disguise_restore", target_ply)
 			else
 				ULib.tsayError(calling_ply, target_ply:Nick() .. L.T("comm_disguise_none"), true)
@@ -535,14 +540,11 @@ if SERVER then
 			ULib.tsayError(calling_ply, L.T("community_invalid_disguise"), true)
 			return
 		end
-		local sid = target_ply:SteamID()
-		if not disguisedPlayers[sid] then disguisedPlayers[sid] = target_ply:Nick() end
-		target_ply:SetName(disguise_target:Nick())
+		disguisedNames[sid] = disguise_target:Nick()
 		ulx.fancyLogKeyed(calling_ply, "comm_disguise_log", target_ply)
 	end
 	hook.Add("PlayerDisconnected", "ULXDisguiseRestore", function(ply)
-		local sid = ply:SteamID()
-		if disguisedPlayers[sid] then ply:SetName(disguisedPlayers[sid]); disguisedPlayers[sid] = nil end
+		disguisedNames[ply:SteamID()] = nil
 	end)
 end
 local disguiseCmd = ulx.command(CAT_A, "ulx disguise", ulx.disguise, "!disguise")
@@ -576,6 +578,7 @@ espCmd:setOpposite("ulx unesp", {_, _, true}, "!unesp")
 if CLIENT then
 	local espTargets = {}
 	local espHookActive = false
+	local espDraw
 	local function espUpdateHook()
 		if next(espTargets) and not espHookActive then
 			hook.Add("HUDPaint", "ULXCommunityESP", espDraw)
@@ -585,7 +588,7 @@ if CLIENT then
 			espHookActive = false
 		end
 	end
-	local function espDraw()
+	function espDraw()
 		local lp = LocalPlayer()
 		if not lp:IsValid() then return end
 		for ent, _ in pairs(espTargets) do
@@ -699,6 +702,7 @@ if CLIENT then
 	local trailHistory = {}
 	local TRAIL_LIFE = 40
 	local trailHookActive = false
+	local trailDraw
 	local function trailUpdateHook()
 		if next(trailTargets) and not trailHookActive then
 			hook.Add("PostDrawOpaqueRenderables", "ULXCommunityTrail", trailDraw)
@@ -708,7 +712,7 @@ if CLIENT then
 			trailHookActive = false
 		end
 	end
-	local function trailDraw()
+	function trailDraw()
 		for ent, _ in pairs(trailTargets) do
 			if not ent:IsValid() then
 				trailTargets[ent] = nil

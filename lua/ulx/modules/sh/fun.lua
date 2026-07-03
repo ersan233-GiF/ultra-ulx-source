@@ -756,14 +756,11 @@ function ulx.ragdollPlayer( v )
 	ragdoll:Spawn()
 	ragdoll:Activate()
 	v:SetParent( ragdoll )
-	local j = 1
-	while true do
+	-- 遍历全部物理对象(0基): 越界返回 NULL(仍为真值), 须用 Count 界定并 IsValid 判断
+	for j = 0, ragdoll:GetPhysicsObjectCount() - 1 do
 		local phys_obj = ragdoll:GetPhysicsObjectNum( j )
-		if phys_obj then
+		if IsValid( phys_obj ) then
 			phys_obj:SetVelocity( velocity )
-			j = j + 1
-		else
-			break
 		end
 	end
 	v:Spectate( OBS_MODE_CHASE )
@@ -894,9 +891,9 @@ zombieDeath = function( ent, ply )
 			if not ply:IsValid() then return end
 			local ent2 = newZombie( pos, ang, ply )
 			table.insert( ply.maul_npcs, ent2 )
-			local ents = ents.FindByClass( "npc_headcrab_fast" )
-			for _, ent in ipairs( ents ) do
-				dist = ent:GetPos():Distance( pos )
+			local crabs = ents.FindByClass( "npc_headcrab_fast" )
+			for _, ent in ipairs( crabs ) do
+				local dist = ent:GetPos():Distance( pos )
 				if dist < 128 then
 					ent:Remove()
 				end

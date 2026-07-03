@@ -11,14 +11,18 @@ rcon:help( L.T("help_rcon") )
 function ulx.luaRun( calling_ply, command )
 	local return_results = false
 	if command:sub( 1, 1 ) == "=" then
-		command = "local tmp_var" .. command
+		-- RunString 编译为独立 chunk, chunk 内 local 执行后即销毁, 外层读不到.
+		-- 改用全局字段承接求值结果, 读取后清理.
+		command = "ulx.luaRunResult" .. command
 		return_results = true
 	end
 	RunString( command )
 	if return_results then
-		if type( tmp_var ) == "table" then
+		local result = ulx.luaRunResult
+		ulx.luaRunResult = nil
+		if type( result ) == "table" then
 			ULib.console( calling_ply, "结果:" )
-			local lines = ULib.explode( "\n", ulx.dumpTable( tmp_var ) )
+			local lines = ULib.explode( "\n", ulx.dumpTable( result ) )
 			local chunk_size = 50
 			for i=1, #lines, chunk_size do
 				ULib.queueFunctionCall( function()
@@ -28,7 +32,7 @@ function ulx.luaRun( calling_ply, command )
 				end )
 			end
 		else
-			ULib.console( calling_ply, "结果: " .. tostring( tmp_var ):gsub( "%%", "%%%%" ) )
+			ULib.console( calling_ply, "结果: " .. tostring( result ):gsub( "%%", "%%%%" ) )
 		end
 	end
 		ulx.fancyLogAdmin( calling_ply, true, "#A 执行了 Lua: #s", command )
@@ -54,7 +58,7 @@ function ulx.cexec( calling_ply, target_plys, command )
 	for _, v in ipairs( target_plys ) do
 		v:ConCommand( command )
 	end
-	ulx.fancyLogKeyed(calling_ply, "rcon_cexec_log", command, target_plys )
+	ulx.fancyLogKeyed(calling_ply, "rcon_cexec_log", target_plys, command )
 end
 local cexec = ulx.command( CATEGORY_NAME, "ulx cexec", ulx.cexec, "!cexec", false, false, true )
 cexec:addParam{ type=ULib.cmds.PlayersArg }
@@ -76,11 +80,13 @@ function ulx.ent( calling_ply, classname, params )
 	local vector = trace.HitPos
 	vector.z = vector.z + 20
 	newEnt:SetPos( vector )
-	params:gsub( "([^|:\"]+)\"?:\"?([^|]+)", function( key, value )
-		key = key:Trim()
-		value = value:Trim()
-		newEnt:SetKeyValue( key, value )
-	end )
+	if params and params ~= "" then
+		params:gsub( "([^|:\"]+)\"?:\"?([^|]+)", function( key, value )
+			key = key:Trim()
+			value = value:Trim()
+			newEnt:SetKeyValue( key, value )
+		end )
+	end
 	newEnt:Spawn()
 	newEnt:Activate()
 	undo.Create( "ulx_ent" )

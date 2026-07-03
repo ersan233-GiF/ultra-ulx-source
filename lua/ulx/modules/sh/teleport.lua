@@ -231,7 +231,14 @@ function ulx.teleport( calling_ply, target_ply )
 		ULib.tsayError( calling_ply, target_ply:Nick() .. L.T("tele_retrn_dead"), true )
 		return
 	end
- 	local pos = calling_ply:GetEyeTrace().HitPos
+ 	-- 显式过滤 caller 与 target: 默认 GetEyeTrace 只排除 caller, 看向目标时会命中其碰撞箱导致落点贴脸/卡人
+	local tr = util.TraceLine( {
+		start  = calling_ply:GetShootPos(),
+		endpos = calling_ply:GetShootPos() + calling_ply:GetAimVector() * 32768,
+		filter = { calling_ply, target_ply },
+	} )
+	-- 沿命中面法线抬升, 避免玩家卡进墙面/地面几何体
+	local pos = tr.HitPos + tr.HitNormal * 16
 	if target_ply == calling_ply and pos:Distance( target_ply:GetPos() ) < 64 then
 		return
 	end
@@ -255,7 +262,12 @@ function ulx.tpto( calling_ply, target_plys, x, y, z )
 		Msg( "控制台无法在凡人世界游荡.\n" )
 		return
 	end
-	local pos = Vector( tonumber( x ) or 0, tonumber( y ) or 0, tonumber( z ) or 0 )
+	local nx, ny, nz = tonumber( x ), tonumber( y ), tonumber( z )
+	if not nx or not ny or not nz then
+		ULib.tsayError( calling_ply, L.T("tele_tpto_badcoord"), true )
+		return
+	end
+	local pos = Vector( nx, ny, nz )
 	for _, ply in ipairs( target_plys ) do
 		if ulx.getExclusive( ply, calling_ply ) then
 			ULib.tsayError( calling_ply, ulx.getExclusive( ply, calling_ply ), true )

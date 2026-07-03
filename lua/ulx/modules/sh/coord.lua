@@ -13,14 +13,19 @@ if SERVER then
 	end
 	net.Receive("ulx_coordhud", function(len, ply)
 		if not ply:query("ulx coordhud") then return end
+		-- coordhud 默认权限为 ALL, 属自助命令: net 直发路径只允许操作发送者自身,
+		-- 忽略客户端传来的任意 SteamID64 列表, 防止非管理员对他人开关 HUD (提权).
 		local n = net.ReadUInt(8)
-		for _ = 1, n do
-			local p = player.GetBySteamID64(net.ReadString())
-			if IsValid(p) then
-				if net.ReadBool() then hudEnabled[p:SteamID64()] = true else hudEnabled[p:SteamID64()] = nil end
-				net.Start("ulx_coordhud"); net.WriteBool(hudEnabled[p:SteamID64()] == true); net.Send(p)
-			end
+		local enable
+		for i = 1, n do
+			net.ReadString()        -- 读取并丢弃客户端指定的目标, 不信任
+			local b = net.ReadBool()
+			if i == 1 then enable = b end
 		end
+		if enable == nil then return end
+		local sid = ply:SteamID64()
+		if enable then hudEnabled[sid] = true else hudEnabled[sid] = nil end
+		net.Start("ulx_coordhud"); net.WriteBool(hudEnabled[sid] == true); net.Send(ply)
 	end)
 	hook.Add("PlayerDisconnected", "ULXCHUDClean", function(p) hudEnabled[p:SteamID64()] = nil end)
 	local coordData = {}
@@ -70,7 +75,9 @@ if SERVER then
 	local lastPosCache = {}
 	timer.Create("ULXCoordBC", 0.5, 0, function()
 		for _, p in ipairs(player.GetAll()) do
-			if getData(p).enabled then
+			-- 只读访问已有数据, 不用 getData(会给每个玩家建默认表, 无谓内存增长)
+			local d = coordData[p:SteamID64()]
+			if d and d.enabled then
 				local pos = p:GetPos()
 				local cache = lastPosCache[p:SteamID64()]
 				if not cache or cache:DistToSqr(pos) > 1 then
@@ -147,6 +154,5 @@ coordCmd:addParam{ type = ULib.cmds.NumArg, min = 1, max = 4, default = 1, hint 
 coordCmd:addParam{ type = ULib.cmds.StringArg, hint = "steamid", ULib.cmds.optional }
 coordCmd:defaultAccess(ULib.ACCESS_ADMIN)
 coordCmd:help( L.T("help_coord") )
-coordCmd:setOpposite("ulx uncoord", {}, "!uncoord")
 coordCmd:setOpposite("ulx uncoord", {_, _, false}, "!uncoord")
 if not UltraULX_SilentReRegister then Msg( L.T("coord_loaded") .. "\n" ) end

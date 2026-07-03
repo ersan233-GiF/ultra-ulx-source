@@ -132,6 +132,17 @@ local unban = ulx.command( CATEGORY_NAME, "ulx unban", ulx.unban, "!unban", fals
 unban:addParam{ type=ULib.cmds.StringArg, hint="steamid" }
 unban:defaultAccess( ULib.ACCESS_ADMIN )
 unban:help( L.T("help_unban") )
+-- 复位 noclip 附加状态(GodMode/NoDraw/NoTarget/碰撞), 供正常关闭与巡检异常退出共用
+function ulx.clearNoclipState( v )
+	if not IsValid( v ) then return end
+	if not v.Was_GodEnabled then
+		v:GodDisable()
+	end
+	v.Was_GodEnabled = nil
+	v:SetNoDraw( false )
+	v:SetNoCollideWithTeammates( false )
+	v:SetNoTarget( false )
+end
 function ulx.noclip( calling_ply, target_plys )
 	if not target_plys[ 1 ]:IsValid() then
 		Msg( "你是神, 凡人建造的墙壁无法束缚你.\n" )
@@ -152,12 +163,14 @@ function ulx.noclip( calling_ply, target_plys )
 				v:SetNoTarget( true )
 				v:SetNoCollideWithTeammates( true )
 				local steamid64 = v:SteamID64()
+				-- 巡检: 玩家若通过其它方式(死亡重生/别的插件)退出 noclip, 须复位附加状态, 否则残留隐身/无敌/无目标
 				timer.Create( "AdminObserver_" .. steamid64, 1, 0, function()
 					if not IsValid( v ) then
 						timer.Remove( "AdminObserver_" .. steamid64 )
 						return
 					end
 					if v:GetMoveType() ~= MOVETYPE_NOCLIP then
+						ulx.clearNoclipState( v )
 						timer.Remove( "AdminObserver_" .. steamid64 )
 						return
 					end
@@ -165,15 +178,8 @@ function ulx.noclip( calling_ply, target_plys )
 			elseif v:GetMoveType() == MOVETYPE_NOCLIP then
 				v:SetMoveType( MOVETYPE_WALK )
 				table.insert( affected_plys, v )
-				if not v.Was_GodEnabled then
-					v:GodDisable()
-				end
-				v.Was_GodEnabled = nil
-				v:SetNoDraw( false )
-				v:SetNoCollideWithTeammates( false )
-				v:SetNoTarget( false )
-				local steamid64 = v:SteamID64()
-				timer.Remove( "AdminObserver_" .. steamid64 )
+				ulx.clearNoclipState( v )
+				timer.Remove( "AdminObserver_" .. v:SteamID64() )
 			else
 				ULib.tsayError( calling_ply, v:Nick() .. L.T("util_noclip_blocked"), true )
 			end
@@ -189,8 +195,10 @@ function ulx.spectate( calling_ply, target_ply )
 		Msg( "无法从专用服务器控制台进行观察。\n" )
 		return
 	end
+	-- 用 SteamID64 命名 hook: EntIndex 在断线后会被后续连接玩家复用, 导致误清他人的观察 hook
+	local specId = calling_ply:SteamID64()
 	local hookTable = hook.GetTable()["KeyPress"]
-	if hookTable and hookTable["ulx_unspectate_" .. calling_ply:EntIndex()] then
+	if hookTable and hookTable["ulx_unspectate_" .. specId] then
 		hook.Call( "KeyPress", _, calling_ply, IN_FORWARD )
 	end
 	if ulx.getExclusive( calling_ply, calling_ply ) then
@@ -205,19 +213,19 @@ function ulx.spectate( calling_ply, target_ply )
 		if player ~= calling_ply then
 			return
 		end
-		hook.Remove( "PlayerSpawn", "ulx_unspectatedspawn_" .. calling_ply:EntIndex() )
-		hook.Remove( "KeyPress", "ulx_unspectate_" .. calling_ply:EntIndex() )
-		hook.Remove( "PlayerDisconnected", "ulx_unspectatedisconnect_" .. calling_ply:EntIndex() )
+		hook.Remove( "PlayerSpawn", "ulx_unspectatedspawn_" .. specId )
+		hook.Remove( "KeyPress", "ulx_unspectate_" .. specId )
+		hook.Remove( "PlayerDisconnected", "ulx_unspectatedisconnect_" .. specId )
 		if player.ULXHasGod then player:GodEnable() end
 		player:UnSpectate()
 		ulx.fancyLogAdmin( calling_ply, true, "#A stopped spectating #T", target_ply )
 		ulx.clearExclusive( calling_ply )
 	end
-	hook.Add( "PlayerSpawn", "ulx_unspectatedspawn_" .. calling_ply:EntIndex(), stopSpectate, HOOK_MONITOR_HIGH )
+	hook.Add( "PlayerSpawn", "ulx_unspectatedspawn_" .. specId, stopSpectate, HOOK_MONITOR_HIGH )
 	local function unspectate( player, key )
 		if calling_ply ~= player then return end
 		if key ~= IN_FORWARD and key ~= IN_BACK and key ~= IN_MOVELEFT and key ~= IN_MOVERIGHT then return end
-		hook.Remove( "PlayerSpawn", "ulx_unspectatedspawn_" .. calling_ply:EntIndex() )
+		hook.Remove( "PlayerSpawn", "ulx_unspectatedspawn_" .. specId )
 		if wasAlive then
 		    ULib.spawn( player, true )
 		end
@@ -225,13 +233,13 @@ function ulx.spectate( calling_ply, target_ply )
 		player:SetPos( pos )
 		player:SetAngles( ang )
 	end
-	hook.Add( "KeyPress", "ulx_unspectate_" .. calling_ply:EntIndex(), unspectate, HOOK_MONITOR_LOW )
+	hook.Add( "KeyPress", "ulx_unspectate_" .. specId, unspectate, HOOK_MONITOR_LOW )
 	local function disconnect( player )
 		if player == target_ply or player == calling_ply then
 			unspectate( calling_ply, IN_FORWARD )
 		end
 	end
-	hook.Add( "PlayerDisconnected", "ulx_unspectatedisconnect_" .. calling_ply:EntIndex(), disconnect, HOOK_MONITOR_HIGH )
+	hook.Add( "PlayerDisconnected", "ulx_unspectatedisconnect_" .. specId, disconnect, HOOK_MONITOR_HIGH )
 	calling_ply:Spectate( OBS_MODE_IN_EYE )
 	calling_ply:SpectateEntity( target_ply )
 	calling_ply:StripWeapons()
@@ -384,11 +392,11 @@ if SERVER then
 			end
 			table.insert( ulx.nameChangeTable[ply:SteamID()], CurTime() )
 			local curAttempts = #ulx.nameChangeTable[ply:SteamID()]
-			if curAttempts >= maxAttempts then
+			if curAttempts > maxAttempts then
 				ULib.kick( ply, "Changed name too many times" )
 			else
 				if showWarning == 1 then
-					ULib.tsay( ply, "Warning: You have changed your name " .. curAttempts .. " out of " .. maxAttempts .. " time" .. ( maxAttempts ~= 1 and "s" ) .. " in the past " .. duration .. " second" .. ( duration ~= 1 and "s" ) )
+					ULib.tsay( ply, "Warning: You have changed your name " .. curAttempts .. " out of " .. maxAttempts .. " time" .. ( maxAttempts ~= 1 and "s" or "" ) .. " in the past " .. duration .. " second" .. ( duration ~= 1 and "s" or "" ) )
 				end
 			end
 		end

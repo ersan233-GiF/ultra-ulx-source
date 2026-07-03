@@ -25,6 +25,9 @@ if SERVER then
 		local ducking  = ply:Crouching()
 		local vel      = mv:GetVelocity()
 		local btns     = mv:GetButtons()
+		-- 以按键意图(IN_DUCK 位)追踪蹲跳, 而非 Crouching() 姿态:
+		-- unlock 会在起跳帧移除 IN_DUCK 使 Crouching() 变 false, 若用姿态会漏判倍率.
+		local duckIntent = bit.band(btns, IN_DUCK) ~= 0
 		if d and d.active and d.multiplier > 1.0 then
 			if lastGround[sid] and not onGround and lastDuck[sid] then
 				local newZ = vel.z * d.multiplier
@@ -40,7 +43,7 @@ if SERVER then
 				mv:RemoveKey(IN_DUCK)
 			end
 			if not onGround and bit.band(btns, IN_DUCK) ~= 0 then
-				cmd:AddKey(IN_DUCK)
+				mv:AddKey(IN_DUCK)
 			end
 		end
 		if d and d.crouchspeed > 1.0 and onGround and ducking then
@@ -51,7 +54,7 @@ if SERVER then
 			end
 		end
 		lastGround[sid] = onGround
-		lastDuck[sid]   = ducking
+		lastDuck[sid]   = duckIntent
 	end)
 	local function sendSettings(targets, d)
 		net.Start("ulx_crouchjump")

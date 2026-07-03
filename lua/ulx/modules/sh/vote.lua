@@ -27,7 +27,7 @@ function ulx.doVote( title, options, callback, timeout, filter, noecho, ... )
 	end
 	net.Start("ulx_vote")
 		net.WriteString( title )
-		net.WriteInt( timeout, 16 )
+		net.WriteUInt( timeout, 32 )  -- timeout 恒为正; 16位有符号上限 32767, 确认投票用 30000 会接近/溢出边界
 		net.WriteTable( options )
 	net.Send(rp)
 	ulx.voteInProgress = { callback=callback, options=options, title=title, results={}, voters=voters, votes=0, noecho=noecho, args={...} }
@@ -47,7 +47,7 @@ function ulx.voteCallback( ply, command, argv )
 		ULib.tsayError( ply, L.T("vote_already_cast") )
 		return
 	end
-	local echo = ULib.toBool( GetConVarNumber( "ulx_voteEcho" ) )
+	local echo = GetConVar( "ulx_voteEcho" ):GetBool()
 	local id = tonumber( argv[ 1 ] )
 	ulx.voteInProgress.results[ id ] = ulx.voteInProgress.results[ id ] or 0
 	ulx.voteInProgress.results[ id ] = ulx.voteInProgress.results[ id ] + 1
@@ -142,8 +142,8 @@ local function voteMapDone( t, argv, ply )
 			winnernum = numvotes
 		end
 	end
-	local ratioNeeded = GetConVarNumber( "ulx_votemap2Successratio" )
-	local minVotes = GetConVarNumber( "ulx_votemap2Minvotes" )
+	local ratioNeeded = GetConVar( "ulx_votemap2Successratio" ):GetFloat()
+	local minVotes = GetConVar( "ulx_votemap2Minvotes" ):GetInt()
 	local str
 	local changeTo
 	if #argv > 1 then
@@ -151,7 +151,7 @@ local function voteMapDone( t, argv, ply )
 	else
 		changeTo = argv[ 1 ]
 	end
-	if (#argv < 2 and winner ~= 1) or not winner or winnernum < minVotes or winnernum / t.voters < ratioNeeded then
+	if (#argv < 2 and winner ~= 1) or not winner or winnernum < minVotes or t.voters <= 0 or winnernum / t.voters < ratioNeeded then
 		str = L.T("vote_not_passed")
 	elseif ply:IsValid() then
 		str = L.T("vote_passed_wait", t.options[ winner ], winnernum, t.voters)
@@ -219,10 +219,10 @@ local function voteKickDone( t, target, time, ply, reason )
 			winnernum = numvotes
 		end
 	end
-	local ratioNeeded = GetConVarNumber( "ulx_votekickSuccessratio" )
-	local minVotes = GetConVarNumber( "ulx_votekickMinvotes" )
+	local ratioNeeded = GetConVar( "ulx_votekickSuccessratio" ):GetFloat()
+	local minVotes = GetConVar( "ulx_votekickMinvotes" ):GetInt()
 	local str
-	if winner ~= 1 or winnernum < minVotes or winnernum / t.voters < ratioNeeded then
+	if winner ~= 1 or winnernum < minVotes or t.voters <= 0 or winnernum / t.voters < ratioNeeded then
 		str = L.T("vote_kick_not_passed", (results[ 1 ] or "0"), t.voters)
 	else
 		if not target:IsValid() then
@@ -288,10 +288,10 @@ local function voteBanDone( t, nick, steamid, time, ply, reason )
 			winnernum = numvotes
 		end
 	end
-	local ratioNeeded = GetConVarNumber( "ulx_votebanSuccessratio" )
-	local minVotes = GetConVarNumber( "ulx_votebanMinvotes" )
+	local ratioNeeded = GetConVar( "ulx_votebanSuccessratio" ):GetFloat()
+	local minVotes = GetConVar( "ulx_votebanMinvotes" ):GetInt()
 	local str
-	if winner ~= 1 or winnernum < minVotes or winnernum / t.voters < ratioNeeded then
+	if winner ~= 1 or winnernum < minVotes or t.voters <= 0 or winnernum / t.voters < ratioNeeded then
 		str = L.T("vote_ban_not_passed", (results[ 1 ] or "0"), t.voters)
 	else
 		reason = (L.T("vote_ban_reason_prefix") .. (reason or "")):Trim()

@@ -72,7 +72,7 @@ function ulx.votemap( calling_ply, map )
 	if CurTime() < mintime * 60 then
 		ULib.tsayError( calling_ply, string.format(ULib.ulx_lang.T("votemap_cooldown"), mintime), true )
 		local timediff = mintime*60 - CurTime()
-		ULib.tsayError( calling_ply, "即还需要等待 " .. string.FormattedTime( math.fmod( timediff, 3600 ), (mintime < 60) and "%02i:%02i" or math.floor( timediff/3600 ) .. " 小时 %02i:%02i" ) .. " 分钟。", true )
+		ULib.tsayError( calling_ply, "即还需要等待 " .. string.FormattedTime( timediff, "%02i:%02i:%02i" ) .. " (时:分:秒)。", true )
 		return
 	end
 	if userMapvote[ calling_ply ] then
@@ -80,7 +80,7 @@ function ulx.votemap( calling_ply, map )
 		if CurTime() - userMapvote[ calling_ply ].time < waittime * 60 then
 			ULib.tsayError( calling_ply, string.format(ULib.ulx_lang.T("votemap_change_cooldown"), waittime), true )
 			local timediff = waittime*60 - (CurTime() - userMapvote[ calling_ply ].time)
-			ULib.tsayError( calling_ply, "即还需要等待 " .. string.FormattedTime( math.fmod( timediff, 3600 ), (waittime < 60) and "%02i:%02i" or math.floor( timediff/3600 ) .. " 小时 %02i:%02i" ) .. " 分钟。", true )
+			ULib.tsayError( calling_ply, "即还需要等待 " .. string.FormattedTime( timediff, "%02i:%02i:%02i" ) .. " (时:分:秒)。", true )
 			return
 		end
 	end

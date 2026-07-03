@@ -79,7 +79,7 @@ draw.DrawText( curVote.title .. "\n\n" .. table.concat( lines, "\n" ), "Default"
 end
 net.Receive( "ulx_vote", function( ln )
 local title = net.ReadString()
-local timeout = net.ReadInt(16)
+local timeout = net.ReadUInt(32)
 local options = net.ReadTable()
 local function callback( id )
 if id == 0 then id = 10 end

@@ -138,7 +138,9 @@ local function removedCheck( ent )
 			ent2:SetAngles( ang )
 			ent2:Spawn()
 			if frozen then
-				ent2:GetPhysicsObject():EnableMotion( false )
+				-- 新建实体可能无有效物理对象(非 prop_physics/生成失败), 须判空防 nil 报错
+				local phys2 = ent2:GetPhysicsObject()
+				if IsValid( phys2 ) then phys2:EnableMotion( false ) end
 			end
 			if ent2.NoDeletingCallback then
 				ent2.NoDeletingCallback( ent, ent2 )

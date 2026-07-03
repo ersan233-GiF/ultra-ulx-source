@@ -5,14 +5,20 @@ if SERVER then
 	AddCSLuaFile("rngfix/lua/rngfix/sh_rngfix.lua")
 end
 local function rngfix_Apply()
+	-- cvar → 检测到 NaN/inf 时回落的合理默认值 (phys_pushscale 默认为 1, 其余 0 让引擎回落最小值)
 	local fixCvars = {
-		"sv_massreport", "sv_minrate", "sv_minupdaterate",
-		"sv_mincmdrate", "phys_pushscale"
+		sv_massreport    = "0",
+		sv_minrate       = "0",
+		sv_minupdaterate = "0",
+		sv_mincmdrate    = "0",
+		phys_pushscale   = "1",
 	}
-	for _, cv in ipairs(fixCvars) do
+	for cv, default in pairs(fixCvars) do
 		local val = GetConVarString(cv)
-		if val and (val == "nan" or val == "inf" or tonumber(val) ~= tonumber(val)) then
-			RunConsoleCommand(cv, "0")
+		-- tonumber("nan")/tonumber("inf") 在 GMod 返回 nil, 故需数值化后判 not n 或 n~=n(真正 NaN)
+		local n = tonumber(val)
+		if val and (val:lower():find("nan") or val:lower():find("inf") or not n or n ~= n) then
+			RunConsoleCommand(cv, default)
 		end
 	end
 end

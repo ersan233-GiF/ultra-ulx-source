@@ -32,69 +32,6 @@ if SERVER then
 	local lastOnGround = {} -- air→ground transition detection
 	local lastAirTime  = {} -- CurTime() of last air frame; gates bhop-only physics
 
-	-- ============================================================
-	-- PIPE: Two-way real-time debug channel
-	--   ulx_bhop_pipe 1  →  writes bhop_pipe.log every tick
-	--   ulx_bhop_pipe 0  →  stops, deletes log
-	--   Game watches bhop_cmd.txt every 0.5s, executes content, deletes it
-	-- ============================================================
-	local PIPE_OUT  = "bhop_pipe.log"   -- garrysmod/data/bhop_pipe.log
-	local PIPE_IN   = "bhop_cmd.txt"    -- garrysmod/data/bhop_cmd.txt
-	local pipeEnabled = false
-	local pipeTicks    = 0
-	local pipeLastWrite = 0
-
-	concommand.Add("ulx_bhop_pipe", function(ply, cmd, args)
-		local val = tonumber(args[1] or "0") or 0
-		if val == 1 then
-			if not pipeEnabled then
-				pipeEnabled = true
-				pipeTicks = 0
-				file.Write(PIPE_OUT, "# BHOP PIPE START\n")
-				Msg("[BHOP-PIPE] 管道已开启 → garrysmod/data/bhop_pipe.log\n")
-			end
-		else
-			if pipeEnabled then
-				pipeEnabled = false
-				file.Delete(PIPE_OUT)
-				Msg("[BHOP-PIPE] 管道已关闭\n")
-			end
-		end
-	end)
-
-	local function pipeWrite(ply, state, obbZ, hs, vz, crouching, onGround, sentJump)
-		if not pipeEnabled then return end
-		pipeTicks = pipeTicks + 1
-		if pipeTicks > 5000 then pipeEnabled = false; Msg("[BHOP-PIPE] 自动停止(5000行)\n"); return end
-		local now = SysTime()
-		if now - pipeLastWrite < 0.03 then return end
-		pipeLastWrite = now
-		local nick = IsValid(ply) and ply:Nick():gsub("|", "/") or "?"
-		file.Append(PIPE_OUT, string.format("%s|%s|%.0f|%.0f|%.0f|%s|%s|%s\n",
-			nick, state, obbZ, hs, vz,
-			tostring(crouching), tostring(onGround), tostring(sentJump)))
-	end
-
-	-- Command input watcher: reads bhop_cmd.txt, executes, deletes
-	timer.Create("ULXBHopPipeCmd", 0.5, 0, function()
-		if not pipeEnabled then return end
-		local content = file.Read(PIPE_IN, "DATA")
-		if content and content ~= "" then
-			local ok, err = pcall(function()
-				RunString(content, PIPE_IN)
-			end)
-			if not ok then
-				file.Append(PIPE_OUT, "# CMD-ERROR: " .. tostring(err) .. "\n")
-			end
-			file.Delete(PIPE_IN)
-		end
-	end)
-
-	hook.Add("ShutDown", "ULXBHopPipeStop", function()
-		timer.Remove("ULXBHopPipeCmd")
-		if pipeEnabled then file.Delete(PIPE_OUT) end
-	end)
-
 	function ulx.bhop(calling_ply, target_plys, speedlimit, should_disable)
 		local active = not should_disable
 		speedlimit = tonumber(speedlimit) or 0
@@ -172,10 +109,6 @@ if SERVER then
 		-- ============================================================
 		if onGround and pressingJump then
 			cmd:AddKey(IN_JUMP)
-			local dbgV = mv:GetVelocity()
-			pipeWrite(ply, "JUMP", ply:OBBMaxs().z,
-				math.sqrt(dbgV.x*dbgV.x + dbgV.y*dbgV.y), dbgV.z,
-				ply:Crouching(), true, true)
 		end
 
 		-- [Layer 0] Remove engine speed cap
@@ -267,18 +200,9 @@ if SERVER then
 			end
 		else
 			lastAirTime[sid] = CurTime()
-			pipeWrite(ply, "AIR", ply:OBBMaxs().z,
-				math.sqrt(vel.x*vel.x + vel.y*vel.y), vel.z,
-				ply:Crouching(), false, false)
 		end
 
 		lastOnGround[sid] = onGround
-		if onGround then
-			local dbgV = mv:GetVelocity()
-			pipeWrite(ply, "GRND", ply:OBBMaxs().z,
-				math.sqrt(dbgV.x*dbgV.x + dbgV.y*dbgV.y), dbgV.z,
-				ply:Crouching(), true, false)
-		end
 	end)
 
 	hook.Add("PlayerDisconnected", "ULXBHopDisc", function(ply)

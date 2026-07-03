@@ -22,8 +22,8 @@ if ULib.fileExists( "lua/ulx/modules/cl/motdmenu.lua" ) or ulx.motdmenu_exists t
 	end
 	hook.Add( "PlayerInitialSpawn", "showMotd", showMotd )
 	function ulx.motdUpdated()
-		for i=1, #player.GetAll() do
-			player.GetAll()[i].ulxHasMotd = false
+		for _, ply in ipairs( player.GetAll() ) do
+			ply.ulxHasMotd = false
 		end
 	end
 	local function conVarUpdated( sv_cvar, cl_cvar, ply, old_val, new_val )

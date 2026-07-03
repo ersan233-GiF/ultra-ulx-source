@@ -34,8 +34,10 @@ local function csayDrawToScreen()
 	if state.duration - dtime < state.fade then
 		alpha = (state.duration - dtime) / state.fade * 255
 	end
-	state.color.a = alpha
-	draw.DrawText(state.msg, "TargetID", ScrW() * 0.5, ScrH() * 0.25, state.color, TEXT_ALIGN_CENTER)
+	-- 用临时颜色绘制, 不原地改写传入的 color 表(可能是被复用的 Color 常量, 会被永久污染)
+	local c = state.color
+	local drawColor = Color(c.r, c.g, c.b, math.Clamp(math.floor(alpha), 0, 255))
+	draw.DrawText(state.msg, "TargetID", ScrW() * 0.5, ScrH() * 0.25, drawColor, TEXT_ALIGN_CENTER)
 end
 function ULib.csayDraw( msg, color, duration, fade )
 	csayState.msg = msg

@@ -34,10 +34,17 @@ for _, f in ipairs(cl_modules) do safeInclude("cl", f) end
 for _, f in ipairs(sh_modules) do safeInclude("sh", f) end
 local needs_auth = {}
 hook.Add("OnEntityCreated", "ULibPlayerAuthCheck", function(ent)
-	if ent:IsPlayer() and needs_auth[ent:UserID()] then
-		hook.Call(ULib.HOOK_UCLAUTH, _, ent)
-		needs_auth[ent:UserID()] = nil
-	end
+	if not ent:IsPlayer() then return end
+	-- OnEntityCreated 触发时 player 尚未完全初始化, UserID() 可能返回 -1/无效,
+	-- 延迟一帧待 UserID 分配后再匹配 needs_auth, 避免 UCLAUTH 漏触发
+	timer.Simple(0, function()
+		if not IsValid(ent) then return end
+		local uid = ent:UserID()
+		if needs_auth[uid] then
+			hook.Call(ULib.HOOK_UCLAUTH, _, ent)
+			needs_auth[uid] = nil
+		end
+	end)
 end, HOOK_MONITOR_HIGH)
 hook.Add("InitPostEntity", "ULibLocalPlayerReady", function()
 	if LocalPlayer():IsValid() then

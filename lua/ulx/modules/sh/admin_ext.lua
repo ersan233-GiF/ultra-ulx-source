@@ -43,7 +43,7 @@ if SERVER then
 				applyMute(p, false)
 			else
 				db:query("INSERT INTO ultra_punishments VALUES(NULL," .. esc(steamID(p)) .. "," .. esc(steamID(calling_ply)) ..
-				"'mute'," .. esc(minutes > 0 and L.T("admin_timed_mute_reason", minutes) or L.T("admin_perm_mute_reason")) .. "," .. until_ts .. "," .. now() .. ",1)")
+				",'mute'," .. esc(minutes > 0 and L.T("admin_timed_mute_reason", minutes) or L.T("admin_perm_mute_reason")) .. "," .. until_ts .. "," .. now() .. ",1)")
 				applyMute(p, true)
 				ULib.tsayColor(p, true, Color(255,100,100), "[Ultra ULX] " .. (minutes > 0 and L.T("admin_tmuted", minutes) or L.T("admin_tmuted_perm")))
 			end
@@ -60,7 +60,7 @@ if SERVER then
 				applyGag(p, false)
 			else
 				db:query("INSERT INTO ultra_punishments VALUES(NULL," .. esc(steamID(p)) .. "," .. esc(steamID(calling_ply)) ..
-			"'gag'," .. esc(minutes > 0 and L.T("admin_timed_gag_reason", minutes) or L.T("admin_perm_gag_reason")) .. "," .. until_ts .. "," .. now() .. ",1)")
+			",'gag'," .. esc(minutes > 0 and L.T("admin_timed_gag_reason", minutes) or L.T("admin_perm_gag_reason")) .. "," .. until_ts .. "," .. now() .. ",1)")
 				applyGag(p, true)
 				ULib.tsayColor(p, true, Color(255,100,100), "[Ultra ULX] " .. (minutes > 0 and L.T("admin_tgagged", minutes) or L.T("admin_tgagged_perm")))
 			end
@@ -119,12 +119,14 @@ if SERVER then
 	function ulx.report(calling_ply, target_ply, reason)
 		if not IsValid(target_ply) then ULib.tsayError(calling_ply, L.T("admin_invalid_ply")); return end
 		if target_ply == calling_ply then ULib.tsayError(calling_ply, L.T("admin_no_report_self")); return end
-		local cd = reportCD[calling_ply] or 0
+		-- 以 SteamID 作 key: Player 实体作 key 会在断线后驻留失效引用(泄漏), 且重连即绕过冷却
+		local cdKey = steamID(calling_ply)
+		local cd = reportCD[cdKey] or 0
 		if cd > now() then
 			ULib.tsayError(calling_ply, L.T("admin_report_cd", math.ceil(cd - now())))
 			return
 		end
-		reportCD[calling_ply] = now() + 60
+		reportCD[cdKey] = now() + 60
 		reason = reason or L.T("admin_default_reason")
 		local msg = L.T("admin_report_format", calling_ply:Nick(), target_ply:Nick(), reason)
 		for _, p in ipairs(player.GetAll()) do

@@ -73,9 +73,8 @@ end
 	Revisions:
 		v2.60 - Fixed a bug with the parameters if you didn't pass reason and calling_ply together.
 ]]
-function ULib.kick( ply, reason, calling_ply )
-	local nick = calling_ply and calling_ply:IsValid() and
-		(string.format( "%s(%s)", calling_ply:Nick(), calling_ply:SteamID() ) or "Console")
+function ULib.kick( ply, reason, calling_ply, silent )
+	local nick = (IsValid( calling_ply ) and string.format( "%s(%s)", calling_ply:Nick(), calling_ply:SteamID() )) or "Console"
 	local steamid = ply:SteamID()
 	if reason and nick then
 		ply:Kick( string.format( ULib.ulx_lang.T("kick_format_with_reason"), nick, reason ) )
@@ -84,7 +83,10 @@ function ULib.kick( ply, reason, calling_ply )
 	else
 		ply:Kick( reason or ULib.ulx_lang.T("kick_default_reason") )
 	end
-	hook.Call( ULib.HOOK_USER_KICKED, _, steamid, reason or ULib.ulx_lang.T("kick_default_reason"), calling_ply )
+	-- silent: 封禁流程内部踢出时抑制 KICKED 事件, 避免与 BANNED 事件重复记录/公告
+	if not silent then
+		hook.Call( ULib.HOOK_USER_KICKED, _, steamid, reason or ULib.ulx_lang.T("kick_default_reason"), calling_ply )
+	end
 end
 local function doInvis()
 	local remove = true

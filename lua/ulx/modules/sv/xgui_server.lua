@@ -23,8 +23,10 @@ Msg( "///////////////////////////////\n" )
 Msg( "// ULX GUI -- by Stickly Man //\n" )
 Msg( "///////////////////////////////\n" )
 AddCSLuaFile( "ulx/xgui/framework/init.lua" )
+AddCSLuaFile( "ulx/xgui/framework/theme.lua" )
 AddCSLuaFile( "ulx/xgui/framework/layout.lua" )
-Msg( "//  framework/init.lua + layout.lua //\n" )
+AddCSLuaFile( "ulx/xgui/framework/modern_layout.lua" )
+Msg( "//  framework: init + theme + layout + modern_layout //\n" )
 Msg( "// Adding Main Modules..     //\n" )
 local xgui_main = { "bans.lua", "commands.lua", "groups.lua", "items.lua", "maps.lua", "settings.lua", "xgui_core.lua" }
 for _, file in ipairs( xgui_main ) do

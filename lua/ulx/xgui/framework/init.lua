@@ -1,4 +1,6 @@
+include( "ulx/xgui/framework/theme.lua" )
 include( "ulx/xgui/framework/layout.lua" )
+include( "ulx/xgui/framework/modern_layout.lua" )
 function xgui.loadSettings()
 	xgui.settings = xgui.settings or {}
 	if ULib.fileExists( "data/ultra_ulx/xgui_settings.txt" ) then

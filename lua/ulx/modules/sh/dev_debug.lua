@@ -139,6 +139,11 @@ if SERVER then
 	-- 快速诊断
 	concommand.Add("ulx_diag", function(ply)
 		if ply:IsValid() and not ply:IsSuperAdmin() then return end
+		local timerCount = 0
+		for _, _ in pairs(timer.GetAll and timer.GetAll() or {}) do timerCount = timerCount + 1 end
+		local entCount = 0
+		for _, _ in pairs(ents.GetAll and ents.GetAll() or {}) do entCount = entCount + 1 end
+
 		Msg("\n===== Ultra ULX Diagnostics =====\n")
 		Msg("ULX: v" .. string.format("%.2f", ulx.version) .. "\n")
 		Msg("ULib: " .. (ULib.pluginVersionStr and ULib.pluginVersionStr("ULib") or "?") .. "\n")
@@ -146,11 +151,51 @@ if SERVER then
 		Msg("Lang keys: " .. table.Count(ULib.ulx_lang.data or {}) .. "\n")
 		Msg("Dev mode: " .. tostring(ulx.DEV) .. "\n")
 		Msg("Players: " .. #player.GetAll() .. "\n")
+		Msg("Entities: " .. entCount .. "\n")
+		Msg("Timers: " .. timerCount .. "\n")
+		Msg("Uptime: " .. math.floor(CurTime()) .. "s\n")
 		Msg("Modules loaded: " .. table.Count(ulx.modulePaths or {}) .. "\n")
 		-- 检查语言文件
 		for _, lang in ipairs(ULib.ulx_lang.available) do
 			local path = "ulx/language/" .. lang .. ".lua"
 			Msg("  " .. lang .. ".lua: " .. (file.Exists(path, "LUA") and "OK" or "MISSING") .. "\n")
+		end
+		-- 错误收集统计 (读 Dev Tools 桥错误文件)
+		local errorsFile = "ultra_ulx_dev_bridge/errors/errors.jsonl"
+		if file.Exists(errorsFile, "DATA") then
+			local content = file.Read(errorsFile, "DATA") or ""
+			local n = 0
+			for _ in content:gmatch("\n") do n = n + 1 end
+			Msg("Collected errors: " .. n .. " (Dev Tools bridge)\n")
+		end
+		Msg("==================================\n")
+	end)
+
+	-- 查看已收集的错误 (v0.3.0)
+	concommand.Add("ulx_errors", function(ply, _, args)
+		if ply:IsValid() and not ply:IsSuperAdmin() then return end
+		local limit = tonumber(args and args[1]) or 20
+		limit = math.Clamp(limit, 1, 200)
+		local errorsFile = "ultra_ulx_dev_bridge/errors/errors.jsonl"
+		if not file.Exists(errorsFile, "DATA") then
+			Msg("[Dev] 无错误记录 (Dev Tools 桥未启用或从未捕获错误). 启用: ultra_devui_enabled 1\n")
+			return
+		end
+		local content = file.Read(errorsFile, "DATA") or ""
+		local recs = {}
+		for line in content:gmatch("[^\n]+") do
+			local ok, rec = pcall(util.JSONToTable, line)
+			if ok and rec then table.insert(recs, rec) end
+		end
+		local start = math.max(1, #recs - limit + 1)
+		Msg("\n===== 最近 " .. (#recs - start + 1) .. " 条错误 (共 " .. #recs .. ") =====\n")
+		for i = start, #recs do
+			local r = recs[i]
+			Msg(string.format("[%s] %s: %s\n",
+				os.date("%H:%M:%S", r.time or 0),
+				r.realm or "?",
+				(r.msg or "?"):sub(1, 120)))
+			if r.source then Msg("   at " .. r.source .. "\n") end
 		end
 		Msg("==================================\n")
 	end)

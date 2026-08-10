@@ -228,22 +228,27 @@ function xgui.getChunk( flag, datatype, data )
 			if not xgui.mergeData then
 				if not data then data = {} end
 				xgui.flushQueue( datatype )
+				if not xgui.data[datatype] then xgui.data[datatype] = {} end
 				table.Empty( xgui.data[datatype] )
 				table.Merge( xgui.data[datatype], data )
 				xgui.callUpdate( datatype, "clear" )
 				xgui.callUpdate( datatype, "process", data )
 				xgui.callUpdate( datatype, "done" )
 			else
+				if not xgui.data[datatype] then xgui.data[datatype] = {} end
 				table.Merge( xgui.data[datatype], data )
 				xgui.callUpdate( datatype, "process", data )
 			end
 		elseif flag == 2 or flag == 3 then
+			if not xgui.data[datatype] then xgui.data[datatype] = {} end
 			table.Merge( xgui.data[datatype], data )
 			xgui.callUpdate( datatype, flag == 2 and "add" or "update", data )
 		elseif flag == 4 then
+			if not xgui.data[datatype] then xgui.data[datatype] = {} end
 			xgui.removeDataEntry( xgui.data[datatype], data )
 			xgui.callUpdate( datatype, "remove", data )
 		elseif flag == 5 then
+			if not xgui.data[datatype] then xgui.data[datatype] = {} end
 			table.Empty( xgui.data[datatype] )
 			xgui.mergeData = true
 			xgui.flushQueue( datatype )

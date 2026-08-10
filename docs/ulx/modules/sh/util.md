@@ -32,4 +32,4 @@ ULX 核心管理工具模块。包含最常用的管理命令：查看在线玩�
 - `ban` 中 `ListenServerHost` 免疫检查合理
 
 ## 六、潜在问题
-- `version` 中 `ulx.VERSION_STR` 可能为 nil，fallback 到 "v2.69.1"（旧版本号）
+- `version` 依赖 `defines.lua` 先加载；当前启动顺序满足该要求。

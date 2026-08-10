@@ -1,12 +1,12 @@
-# Ultra ULX v2.70.0
+# Ultra ULX v2.98.50
 
-[![GitHub release](https://img.shields.io/badge/version-2.70.0-blue)](https://github.com/ersan233-GiF/Ultra-ULX/releases)
+[![GitHub release](https://img.shields.io/badge/version-2.98.50-blue)](https://github.com/ersan233-GiF/Ultra-ULX/releases)
 [![GitHub stars](https://img.shields.io/github/stars/ersan233-GiF/Ultra-ULX?style=social)](https://github.com/ersan233-GiF/Ultra-ULX)
-[![GitHub license](https://img.shields.io/badge/license-MIT-green)](https://github.com/ersan233-GiF/Ultra-ULX/blob/main/LICENSE)
+[![GitHub license](https://img.shields.io/badge/license-CC_BY--NC--SA_3.0-green)](LICENSE.md)
 [![ULX](https://img.shields.io/badge/ULX-3.81%20compatible-orange)](https://github.com/TeamUlysses/ulx)
 [![GMod](https://img.shields.io/badge/Garry's%20Mod-Addon-ff69b4)](https://gmod.facepunch.com/)
 
-> 基于 [Team Ulysses ULX v3.71](https://github.com/TeamUlysses/ulx) · 完全中文化 · 114+ 新命令 · 4 种语言
+> 基于 [Team Ulysses ULX v3.81](https://github.com/TeamUlysses/ulx) + ULib v2.72 · 完全中文化 · 114+ 新命令 · 4 种语言
 
 **[GitHub 仓库](https://github.com/ersan233-GiF/Ultra-ULX)** · **[下载发布包](https://github.com/ersan233-GiF/Ultra-ULX/releases)** · **[提交 Issue](https://github.com/ersan233-GiF/Ultra-ULX/issues)**
 
@@ -42,7 +42,7 @@
 ```
 1. 下载发布包 → 解压 → 将 Ultra ULX 文件夹放入 garrysmod/addons/
 2. 重启服务器
-3. 控制台显示 // Ultra ULX v2.70.0 Loaded! // 即成功
+3. 控制台显示 Ultra ULX v2.98.50 启动完成信息即成功
 ```
 
 [⬇️ 下载最新发布包](https://github.com/ersan233-GiF/Ultra-ULX/releases)
@@ -227,7 +227,7 @@ ulx removeuser 玩家名                          ← 按名称移除
 | 模块数 | **23 个** (sh 14 + cl 5 + sv 4) |
 | 道具分类 | **9 类** |
 | ULib 版本 | 2.72 |
-| Ultra ULX 版本 | **v2.70.0** |
+| Ultra ULX 版本 | **v2.98.50** |
 | ULX 兼容版本 | 3.81 |
 
 ---
@@ -243,10 +243,9 @@ addons/Ultra ULX/                          [~1.07 MB / ~26,100 行]
 │
 └── lua/
     ├── autorun/
-    │   ├── init_ulx.lua ............. 132 B  [  6行]  ⭐ 入口：include("ulx/init.lua") + CSLuaFile 批量发送
-    │   └── rngfix/                               RNG 修正（独立包，不依赖 ULX）
-    │       ├── ent_trigger.lua ....... 493 B  [ 39行]  触发器实体定义
-    │       └── sh_rngfix.lua ......... 585 B  [ 19行]  修正实体生成位置 & NAN 伤害
+    │   ├── init_ulx.lua ............. 132 B  [  6行]  ⭐ Ultra 主入口
+    │   ├── ulib_init.lua ............ 118 B  [  6行]  ULib 路径兼容入口
+    │   └── sh_rngfix.lua ..................  RNG 修正（独立包，不依赖 ULX）
     │
     └── ulx/
         ├── init.lua ................. 6.6 KB  [188行]  ⭐⭐ 服务端主入口（阶段加载91文件+语言ConVar+共存覆盖）
@@ -266,8 +265,7 @@ addons/Ultra ULX/                          [~1.07 MB / ~26,100 行]
         │   ├── tables.lua .......... 3.5 KB   [123行]  ⭐   只读表/矩阵工具
         │   ├── language.lua ........ 2.9 KB   [109行]  ⭐   多语言系统（load/switch/缓存）
         │   ├── hook.lua ............ 2.2 KB   [ 94行]  自定义5级优先级钩子系统
-        │   ├── cami_ulib.lua ....... 4.1 KB   [ 98行]  CAMI-ULib 桥接
-        │   └── ulx_defines.lua ..... 521 B    [ 12行]  ULX 兼容常量
+        │   └── cami_ulib.lua ....... 4.1 KB   [ 98行]  CAMI-ULib 桥接
         │
         ├── server/ ............................... 133.5 KB [3,597行]
         │   ├── ucl.lua ............ 37.1 KB  [1,307行] ⭐⭐⭐ 权限系统（SQLite+txt双存储+30份自动备份+恢复）
@@ -427,7 +425,7 @@ Layer 1: ULib 共享库 (15 文件)
          → commands → sh_ucl → plugin → cami_global → cami_ulib → language
 Layer 2: ULX 服务端 (13 文件)
          → player → bans → concommand → srv_util → ucl → phys
-         → player_ext → entity_ext → data → ulx_defines → ulx_lib
+         → player_ext → entity_ext → data → ulx_lib
          → ulx_command → ulx_base → log → end
 Layer 3: 模块 (23 文件)
          → sh: 14 模块 | cl: 5 模块 | sv: 4 模块

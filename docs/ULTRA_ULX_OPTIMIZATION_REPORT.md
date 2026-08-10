@@ -44,8 +44,8 @@
 │  │ commands │ defines  │  hook    │language  │ messages │  plugin    │  │
 │  │ 命令解析  │ 常量定义  │ 钩子系统  │ 语言引擎  │ 消息系统  │ 插件管理   │  │
 │  ├──────────┼──────────┼──────────┼──────────┼──────────┼────────────┤  │
-│  │  tables  │ulx_base  │ulx_defines│  misc   │ player   │  sh_ucl    │  │
-│  │ 表格工具  │ 基础模块  │ ULX定义   │ 杂项工具  │ 玩家扩展  │ UCL核心    │  │
+│  │  tables  │ulx_base  │ulx4_ext   │  misc   │ player   │  sh_ucl    │  │
+│  │ 表格工具  │ 基础模块  │ ULX扩展   │ 杂项工具  │ 玩家扩展  │ UCL核心    │  │
 │  ├──────────┼──────────┼──────────┼──────────┼──────────┼────────────┤  │
 │  │  util    │ulx4_ext  │cami_global│cami_ulib│          │            │  │
 │  │ 通用工具  │ ULX4扩展  │CAMI全局   │CAMI接口  │          │            │  │

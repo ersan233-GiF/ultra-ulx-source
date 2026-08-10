@@ -70,7 +70,6 @@ for _, f in ipairs(sh_modules) do safeInclude("sh", f) end
 - `cami_global.lua` — CAMI 全局
 - `cami_ulib.lua` — CAMI-ULib
 - `language.lua` — 多语言
-- `ulx_defines.lua` — ULX 定义
 - `ulx_base.lua` — ULX 命令工厂
 
 ### 服务端模块 (server/)
@@ -95,9 +94,9 @@ for _, f in ipairs(sh_modules) do safeInclude("sh", f) end
 ## 已修复的问题
 
 ### #1: 版本号硬编码
-- **问题**: `Msg("// Ultra ULX v2.69.1 Loading... //\n")` 写死了旧版本号
-- **修复**: 改为 `string.format("v%.2f", ulx.version or 3.81)` 动态获取
-- **影响**: 加载和完成消息现在显示实际版本 3.81
+- **问题**: 旧版启动消息写死历史版本号
+- **修复**: 改为读取 `ulx.VERSION`、`ulx.BASE_ULX`、`ULib.VERSION`
+- **影响**: 加载和完成消息现在显示 Ultra v2.98.50 / ULX 3.81 / ULib 2.72
 
 ### #2: 命令重注册机制
 - **状态**: 保留原有逻辑（通过 `UltraULX_SilentReRegister` 标志覆盖原版命令）

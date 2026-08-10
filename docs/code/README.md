@@ -1,6 +1,6 @@
 # Ultra ULX - 代码文档总览
 
-> **项目**: Ultra ULX v3.81 (基于 ULib 2.72)
+> **项目**: Ultra ULX v2.98.50 (基于 ULX 3.81 + ULib 2.72)
 > **平台**: Garry's Mod
 > **修复日期**: 2026-06-29
 
@@ -9,7 +9,7 @@
 ### 🔴 严重修复 (7项)
 | # | 文件 | 问题 | 修复方案 |
 |---|------|------|---------|
-| 1 | `init.lua` | 版本号硬编码为 v2.69.1 | 改用 `ulx.version` 动态获取 3.81 |
+| 1 | `init.lua` | 版本号硬编码为旧版本 | 改用 `ulx.VERSION` / `ulx.BASE_ULX` / `ULib.VERSION` |
 | 2 | `autorun/` | ulx_merged_init.lua 重复入口 | 删除重复文件，保留 init_ulx.lua |
 | 3 | `server/log.lua` | 日期字符串比较跨年 Bug | 添加 `dateToNum()` 数字比较函数 |
 | 4 | `server/log.lua` | logEcho=1(匿名)与=2(完整)相同 | 匿名模式隐藏管理员昵称，有权限者可见 |
@@ -20,7 +20,7 @@
 ### 🟡 中等修复 (6项)
 | # | 文件 | 问题 | 修复方案 |
 |---|------|------|---------|
-| 8 | `shared/ulx_defines.lua` | LOW_ARGS 英文提示 | 改为中文提示 |
+| 8 | `shared/defines.lua` | LOW_ARGS 英文提示 | 改为中文提示 |
 | 9 | `shared/ulx_base.lua` | ulx help 无参数英文提示 | 改为中文提示 |
 | 10 | `modules/sh/community.lua` | ulx url 无限制(钓鱼风险) | 添加 URL 域名白名单 |
 | 11 | `client/cl_util.lua` | RPC 无函数白名单 | 添加 RPC_WHITELIST 安全限制 |
@@ -31,7 +31,7 @@
 | # | 文件 | 问题 | 修复方案 |
 |---|------|------|---------|
 | 14 | `modules/sh/rcon.lua` | "Result:" 英文提示 | 改为中文 "结果:" |
-| 15 | `addon.txt` | up_date 从未更新 | 更新为修复日期 |
+| 15 | `addon.json` | 元数据版本与代码版本不一致 | 统一为 2.98.50 |
 
 ## 文件架构
 
@@ -39,7 +39,8 @@
 lua/
 ├── autorun/
 │   ├── init_ulx.lua          # 自动加载入口 (服务端/客户端分发)
-│   └── rngfix/               # RNG 修复子模块
+│   ├── ulib_init.lua         # ULib 路径兼容入口
+│   └── sh_rngfix.lua         # RNG 修复子模块
 └── ulx/
     ├── init.lua              # [SERVER] 主初始化脚本
     ├── cl_init.lua           # [CLIENT] 客户端初始化脚本
@@ -120,7 +121,6 @@ lua/
     │   ├── sh_ucl.lua        # 共享 UCL 权限检查
     │   ├── tables.lua        # 表操作
     │   ├── ulx_base.lua      # ULX 命令工厂/帮助系统
-    │   ├── ulx_defines.lua   # ULX 定义和常量
     │   ├── ulx4_ext.lua      # ULX4 扩展层 (时间解析/表操作)
     │   └── util.lua          # HL2 工具函数
     └── xgui/                 # XGUI 图形界面

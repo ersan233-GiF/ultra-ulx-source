@@ -1,54 +1,28 @@
 # ── Windows 特殊文件 ──
 nul
+Thumbs.db
+desktop.ini
+.DS_Store
 
-# ── 历史文件（local-history 扩展） ──
+# ── 历史 / 本地缓存 ──
 .history/
-.history/.git/
 .agents/
-
-# ── Node.js ──
 node_modules/
-
-# ── Python / 脚本缓存 ──
 __pycache__/
 *.py[cod]
-scripts/__pycache__/
-scripts/_*.json
-scripts/_*.txt
-
-# ── Python 虚拟环境 ──
 .venv/
 venv/
 
-# ── 操作系统 ──
-.DS_Store
-Thumbs.db
-desktop.ini
-
-# ── VS Code ──
-.vscode/
-!.vscode/
-!.vscode/settings.json
-!.vscode/extensions.json
-!.vscode/tasks.json
-!.vscode/launch.json
-
-# ── 编译缓存 ──
+# ── 编译 / 备份 ──
 *.luac
 *.cache
-
-# ── 临时/备份文件 ──
 *.bak
 *.tmp
 *~
 *.swp
 *.swo
 
-# ── 非 Ultra ULX 开发内容 ──
-vpnhood_split_tunnel_setup/
-
-# ── Garry's Mod ──
-# 不要提交 garrysmod 核心文件
+# ── Garry's Mod 核心文件（不入库） ──
 data/
 download/
 downloadlists/
@@ -57,6 +31,28 @@ materials/
 models/
 resource/
 sound/
+
+# ── 开发文件（仅本地保留，不入库） ──
+.codex/
+.vscode/
+AGENTS.md
+.editorconfig
+docs/
+lb_scraper/
+tools/
+ulib.build
+ulx.build
+
+# 脚本：只保留 CI/发布所需（check_langs.js / strip_comments.py / validate.sh）
+scripts/*
+!scripts/check_langs.js
+!scripts/strip_comments.py
+!scripts/validate.sh
+scripts/_*.json
+scripts/_*.txt
+
+# ── GLuaLS 本地配置 ──
+.gluarc.json
 
 # ── GLuaLS 工作区本地配置（机器相关，不提交） ──
 .gluarc.json

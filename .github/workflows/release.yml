@@ -1,0 +1,40 @@
+name: 构建发布包
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: 剥离注释并打包 Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: 构建发布目录
+        run: |
+          mkdir -p "release/Ultra ULX"
+          cp -r lua addon.json "release/Ultra ULX/"
+          python scripts/strip_comments.py "release/Ultra ULX/lua"
+
+      - name: 打包 zip
+        run: |
+          cd release
+          zip -r "Ultra-ULX-${GITHUB_REF_NAME}.zip" "Ultra ULX"
+          ls -la
+
+      - name: 创建 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/Ultra-ULX-*.zip
+          generate_release_notes: true

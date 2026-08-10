@@ -1,20 +1,47 @@
-# Ultra ULX v2.98.50
+# Ultra ULX
 
-[![GitHub release](https://img.shields.io/badge/version-2.98.50-blue)](https://github.com/ersan233-GiF/Ultra-ULX/releases)
-[![GitHub stars](https://img.shields.io/github/stars/ersan233-GiF/Ultra-ULX?style=social)](https://github.com/ersan233-GiF/Ultra-ULX)
-[![GitHub license](https://img.shields.io/badge/license-CC_BY--NC--SA_3.0-green)](LICENSE.md)
+[![版本](https://img.shields.io/badge/version-2.98.50-blue)](CHANGELOG.md)
+[![许可](https://img.shields.io/badge/license-CC_BY--NC--SA_3.0-green)](LICENSE.md)
 [![ULX](https://img.shields.io/badge/ULX-3.81%20compatible-orange)](https://github.com/TeamUlysses/ulx)
-[![GMod](https://img.shields.io/badge/Garry's%20Mod-Addon-ff69b4)](https://gmod.facepunch.com/)
+[![ULib](https://img.shields.io/badge/ULib-2.72%20built--in-blueviolet)](https://github.com/TeamUlysses/ulib)
+[![Garry's Mod](https://img.shields.io/badge/Garry's%20Mod-Addon-ff69b4)](https://gmod.facepunch.com/)
+[![语言](https://img.shields.io/badge/语言-4%20种-4FC08D)](#多语言切换)
+[![命令](https://img.shields.io/badge/命令-150%2B-success)](#命令参考)
 
-> 基于 [Team Ulysses ULX v3.81](https://github.com/TeamUlysses/ulx) + ULib v2.72 · 完全中文化 · 114+ 新命令 · 4 种语言
+> 基于 [Team Ulysses ULX v3.81](https://github.com/TeamUlysses/ulx) + ULib v2.72 的增强分支 · 完全中文化 · 150+ 命令 · 4 种语言 · SQLite 持久化 · 零侵入共存
 
-**[GitHub 仓库](https://github.com/ersan233-GiF/Ultra-ULX)** · **[下载发布包](https://github.com/ersan233-GiF/Ultra-ULX/releases)** · **[提交 Issue](https://github.com/ersan233-GiF/Ultra-ULX/issues)**
+**[GitHub 仓库](https://github.com/ersan233-GiF/ultra-ulx-source)** · **[下载发布包](#快速安装)** · **[查看变更日志](CHANGELOG.md)** · **[提交 Issue](https://github.com/ersan233-GiF/ultra-ulx-source/issues)** · **[贡献指南](.github/CONTRIBUTING.md)**
+
+---
+
+## 目录
+
+- [模块简介](#模块简介)
+- [快速安装](#快速安装)
+- [命令使用](#命令使用)
+- [首次开服设置](#首次开服设置)
+- [多语言切换](#多语言切换)
+- [与原版 ULX 共存](#与原版-ulx-共存)
+- [卸载](#卸载)
+- [常见问题 (FAQ)](#常见问题-faq)
+- [项目总览](#项目总览)
+- [完整文件树](#完整文件树)
+- [与原版 ULX 对比](#与原版-ulx-对比)
+- [命令参考](#命令参考)
+- [模块手册](#模块手册)
+- [配置系统](#配置系统)
+- [从源码构建发布包](#从源码构建发布包)
+- [开发与贡献](#开发与贡献)
+- [安全](#安全)
+- [许可证](#许可证)
+- [致谢](#致谢)
+- [更新日志](#更新日志)
 
 ---
 
 ## 模块简介
 
-[Ultra ULX ](https://github.com/ersan233-GiF/Ultra-ULX)是 Garry's Mod 服务端管理插件 [ULX](https://github.com/TeamUlysses/ulx) 的增强分支，在保留原版全部功能的基础上，新增 114+ 条管理命令，支持 4 种语言，集成 SQLite 持久化惩罚系统，自动连跳，坐标 HUD 等。
+[Ultra ULX](https://github.com/ersan233-GiF/ultra-ulx-source) 是 Garry's Mod 服务端管理插件 [ULX](https://github.com/TeamUlysses/ulx) 的增强分支，在保留原版全部功能的基础上，新增 **150+ 条管理命令**，支持 **4 种语言**，集成 SQLite 持久化惩罚系统、自动连跳、坐标 HUD 等。
 
 ### 核心功能
 
@@ -642,7 +669,74 @@ ulx.item.Register("my_category", {
 
 ---
 
-**[⬆ 返回顶部](#ultra-ulx-v2691)**
+## 从源码构建发布包
+
+> **优先级：[P1] 发布者使用**
+
+仓库内置发布工具链，提交或发布前自动校验：
+
+```bash
+# 1. 校验（语言键对齐 + Lua 语法检查，与 CI 同款）
+node scripts/check_langs.js
+bash scripts/validate.sh
+
+# 2. 构建发布包（剥离注释、压缩体积）
+mkdir -p "/tmp/Ultra ULX"
+cp -r lua addon.json "/tmp/Ultra ULX/"
+python scripts/strip_comments.py "/tmp/Ultra ULX/lua"
+# 发布包位于 /tmp/Ultra ULX/，直接放入 addons/ 即可
+```
+
+> **自动发布**：推送 `v*` 标签（如 `v2.98.51`）时，GitHub Actions 会自动剥离注释、打包 zip 并创建 Release（见 `.github/workflows/release.yml`）。
+
+---
+
+## 开发与贡献
+
+> **优先级：[P2] 开发者**
+
+欢迎提交 PR 与 Issue！请先阅读 [贡献指南](.github/CONTRIBUTING.md)。
+
+**技术栈**：Garry's Mod Lua（GLua）· 零外部依赖 · 三层 realm 分离（共享 / 客户端 / 服务端）
+
+**本地开发要点**：
+- 代码风格：Tab 缩进，保留 ULX 传统风格，不做无关现代化改造
+- 新增命令：`ulx.command( category, "ulx xxx", func, "!xxx" )` 三步注册
+- 新增用户可见文案：必须同步更新 4 种语言文件（zh-cn / en / ru / lzh）
+- Realm 边界：共享代码不得直接调用客户端/服务端专属 API（需 `if CLIENT` / `if SERVER` 守卫）
+- 提交前运行 `bash scripts/validate.sh` + `node scripts/check_langs.js`（CI 会自动再跑一遍）
+
+---
+
+## 安全
+
+> **优先级：[P1] 服务器管理员**
+
+- 所有写入路径均经过消毒与转义（`sql.SQLStr`），防止 SQL 注入
+- `ulx url` 命令内置域名白名单，防止开放重定向
+- 客户端 RPC 使用命名空间白名单（`ulx.*` / `ULib.*`），防止恶意调用
+- 发现安全漏洞请参阅 [SECURITY.md](.github/SECURITY.md)，请勿公开披露
+
+---
+
+## 许可证
+
+本项目基于 [CC BY-NC-SA 3.0](LICENSE.md) 许可发布（非商业使用）。
+
+- 原版 ULX / ULib 版权归 [Team Ulysses](https://github.com/TeamUlysses) 所有
+- Ultra ULX 在保留原版权声明的基础上进行增强与中文化
+
+---
+
+## 致谢
+
+- [Team Ulysses](https://github.com/TeamUlysses) — 原版 ULX / ULib 的开发者
+- Garry's Mod 社区 — 命令灵感与大量反馈
+- 所有为 Ultra ULX 提交过 Issue / PR / 建议的朋友
+
+---
+
+**[⬆ 返回顶部](#ultra-ulx)**
 
 ---
 
@@ -659,4 +753,4 @@ ulx.item.Register("my_category", {
 - **修复运算符优先级**: sv_bans.lua `\255` 拼接括号修正
 - **修复 `mousecode` 拼写错误**: xlib.lua 中 `mousecode` → `mcode`
 
-*Ultra ULX — 基于 [ULX](https://github.com/TeamUlysses/ulx) by Team Ulysses · [GitHub 仓库](https://github.com/ersan233-GiF/Ultra-ULX) · [提交 Issue](https://github.com/ersan233-GiF/Ultra-ULX/issues)*
+*Ultra ULX — 基于 [ULX](https://github.com/TeamUlysses/ulx) by Team Ulysses · [GitHub 仓库](https://github.com/ersan233-GiF/ultra-ulx-source) · [提交 Issue](https://github.com/ersan233-GiF/ultra-ulx-source/issues)*

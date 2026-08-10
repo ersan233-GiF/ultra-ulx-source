@@ -1,9 +1,6 @@
-AddCSLuaFile()
--- 加载实际斜坡补偿逻辑 (嵌套目录不会被 GMod autorun 自动扫描)
-if SERVER then
-	include("rngfix/lua/rngfix/sh_rngfix.lua")
-	AddCSLuaFile("rngfix/lua/rngfix/sh_rngfix.lua")
-end
+-- 斜坡补偿 (RNGfix)
+-- 检测到 NaN/inf 时回落的合理默认值
+
 local function rngfix_Apply()
 	-- cvar → 检测到 NaN/inf 时回落的合理默认值 (phys_pushscale 默认为 1, 其余 0 让引擎回落最小值)
 	local fixCvars = {

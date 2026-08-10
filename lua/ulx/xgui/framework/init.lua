@@ -44,6 +44,28 @@ end
 function xgui.buildBaseWindow()
 	xgui.load_helpers()
 	xgui.makeXGUIbase{}
+
+	-- 底部气泡信息栏 (v2.72.0 还原)
+	xgui.infobar = xlib.makepanel{ x=10, y=399, w=580, h=20, parent=xgui.anchor }
+	xgui.infobar:NoClipping( true )
+	xgui.infobar.Paint = function( self, w, h )
+		draw.RoundedBoxEx( 4, 0, 1, 580, 20, xgui.settings.infoColor, false, false, true, true )
+	end
+	local infoLabel = string.format( "\n" .. ULib.ulx_lang.T("xgui_infobar"), ulx.VERSION_STR or "v2.98.50", ULib.pluginVersionStr("ULX"), ULib.pluginVersionStr("ULib") )
+	xgui.infoLabel = xlib.makelabel{ x=5, y=-10, label=infoLabel, parent=xgui.infobar }
+	xgui.infoLabel:NoClipping( true )
+
+	-- 时钟
+	xgui.thetime = xlib.makelabel{ x=515, y=-10, label="", parent=xgui.infobar }
+	xgui.thetime:NoClipping( true )
+	xgui.thetime.check = function()
+		xgui.thetime:SetText( os.date( "\n%I:%M:%S %p" ) )
+		xgui.thetime:SizeToContents()
+		timer.Simple( 1, xgui.thetime.check )
+	end
+	xgui.thetime.check()
+
+	-- 隐藏容器
 	xgui.null = xlib.makepanel{ x=-10, y=-10, w=0, h=0 }
 	xgui.null:SetVisible( false )
 end

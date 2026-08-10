@@ -1,64 +1,12 @@
 xlib = {}
-
--- ============================================================
--- 高分屏 UI 自适应等比缩放
--- 基准设计分辨率 1920x1080; 以"面积平方根"为缩放比 (等效屏幕对角线比例)
--- → 平滑适应任意分辨率 (含超宽/4K/笔记本), 等比不拉伸
--- 夹取 0.8 ~ 3.0 防止过小/过大
--- 用法: 所有 make* 函数的 x/y/w/h 通过 xlib.scale() 放大
---       默认字体通过 xlib.scaledFont() 使用缩放变体
--- ============================================================
-local cachedScale
-function xlib.getScale()
-	if not cachedScale then
-		local w, h = ScrW(), ScrH()
-		if w > 0 and h > 0 then
-			-- 面积平方根 = 线性等比 (对角线比例): sqrt(实际面积 / 设计面积)
-			cachedScale = math.Clamp( math.sqrt( ( w * h ) / ( 1920 * 1080 ) ), 0.8, 3.0 )
-		else
-			cachedScale = 1
-		end
-	end
-	return cachedScale
-end
-function xlib.scale( v )
-	return ( v or 0 ) * xlib.getScale()
-end
-
--- 缩放字体变体 (默认 DermaDefault / DefaultLarge)
-local scaledFontCache = {}
-function xlib.scaledFont( fontName, baseSize )
-	local scale = xlib.getScale()
-	if scale <= 1.01 then return fontName end
-
-	fontName = fontName or "DermaDefault"
-	if scaledFontCache[ fontName ] then return scaledFontCache[ fontName ] end
-
-	local size = baseSize or ( surface.GetFontSize and surface.GetFontSize( fontName ) ) or 11
-	if not size or size <= 0 then size = 11 end
-
-	local scaledName = "XGUIScaled_" .. fontName .. "_" .. math.Round( size * scale )
-	if not ( surface.GetFontExists and surface.GetFontExists( scaledName ) ) then
-		surface.CreateFont( scaledName, {
-			font = "Tahoma",
-			size = math.Round( size * scale ),
-			weight = ( fontName:find( "Bold" ) and 700 ) or ( fontName:find( "DefaultLarge" ) and 600 ) or 500,
-			antialias = true,
-		} )
-	end
-	scaledFontCache[ fontName ] = scaledName
-	return scaledName
-end
-
 function xlib.makecheckbox( t )
 	local pnl = vgui.Create( "DCheckBoxLabel", t.parent )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
+	pnl:SetPos( t.x, t.y )
 	pnl:SetText( t.label or "" )
 	if t.dock then pnl:Dock( t.dock ) end
 	if t.dockmargin then pnl:DockMargin( t.dockmargin[1], t.dockmargin[2], t.dockmargin[3], t.dockmargin[4] ) end
 	if t.dockpadding then pnl:DockPadding( t.dockpadding[1], t.dockpadding[2], t.dockpadding[3], t.dockpadding[4] ) end
 	pnl:SizeToContents()
-	if xlib.getScale() > 1.01 then pnl:SetFont( xlib.scaledFont( "DermaDefault" ) ) end
 	pnl:SetValue( t.value or 0 )
 	pnl:SetZPos( t.zpos or 0 )
 	if t.convar then pnl:SetConVar( t.convar ) end
@@ -107,7 +55,7 @@ function xlib.makecheckbox( t )
 end
 function xlib.makelabel( t )
 	local pnl = vgui.Create( "DLabel", t.parent )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
+	pnl:SetPos( t.x, t.y )
 	if t.dock then pnl:Dock( t.dock ) end
 	if t.dockmargin then pnl:DockMargin( t.dockmargin[1], t.dockmargin[2], t.dockmargin[3], t.dockmargin[4] ) end
 	if t.dockpadding then pnl:DockPadding( t.dockpadding[1], t.dockpadding[2], t.dockpadding[3], t.dockpadding[4] ) end
@@ -121,23 +69,18 @@ function xlib.makelabel( t )
 		pnl:SetTooltip( t.tooltip )
 		pnl:SetMouseInputEnabled( true )
 	end
-	-- 字体缩放: 显式字体也走 scaledFont (已知字体安全), 未指定时用缩放的 DermaDefault
-	if t.font then
-		pnl:SetFont( xlib.scaledFont( t.font ) )
-	elseif xlib.getScale() > 1.01 then
-		pnl:SetFont( xlib.scaledFont( "DermaDefault" ) )
-	end
+	if t.font then pnl:SetFont( t.font ) end
 	if t.w and t.wordwrap then
 		pnl:SetText( xlib.wordWrap( t.label, t.w, t.font or "Default" ) )
 		pnl:SetWrap( true )
 		pnl:SetAutoStretchVertical( true )
-		pnl:SetWidth( xlib.scale( t.w ) )
+		pnl:SetWidth( t.w )
 		pnl:SizeToContents()
 	else
 		pnl:SizeToContents()
-		if t.w then pnl:SetWidth( xlib.scale( t.w ) ) end
+		if t.w then pnl:SetWidth( t.w ) end
 	end
-	if t.h then pnl:SetHeight( xlib.scale( t.h ) ) end
+	if t.h then pnl:SetHeight( t.h ) end
 	if t.textcolor then
 		pnl:SetTextColor( t.textcolor )
 	else
@@ -152,9 +95,9 @@ function xlib.makelistlayout( t )
 	local pnl = vgui.Create( "DListLayout" )
 	if t.enablescroll then
 		pnl.scroll = vgui.Create( "DScrollPanel", t.parent )
-		pnl.scroll:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-		pnl.scroll:SetSize( xlib.scale( t.w ), xlib.scale( t.h ) )
-		pnl:SetSize( xlib.scale( t.w ), xlib.scale( t.h ) )
+		pnl.scroll:SetPos( t.x, t.y )
+		pnl.scroll:SetSize( t.w, t.h )
+		pnl:SetSize( t.w, t.h )
 		pnl.scroll:AddItem( pnl )
 		pnl:SetZPos( t.zpos or 0 )
 		function pnl:PerformLayout()
@@ -163,8 +106,8 @@ function xlib.makelistlayout( t )
 		end
 	else
 		pnl:SetParent( t.parent )
-		pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-		pnl:SetSize( xlib.scale( t.w ), xlib.scale( t.h ) )
+		pnl:SetPos( t.x, t.y )
+		pnl:SetSize( t.w, t.h )
 		pnl:SetZPos( t.zpos or 0 )
 		function pnl:PerformLayout()
 			self:SizeToChildren( false, true )
@@ -174,18 +117,13 @@ function xlib.makelistlayout( t )
 end
 function xlib.makebutton( t )
 	local pnl = vgui.Create( "DButton", t.parent )
-	pnl:SetSize( xlib.scale( t.w or 20 ), xlib.scale( t.h or 20 ) )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
+	pnl:SetSize( t.w or 20, t.h or 20 )
+	pnl:SetPos( t.x, t.y )
 	pnl:SetText( t.label or "" )
 	pnl:SetDisabled( t.disabled )
 	pnl:SetZPos( t.zpos or 0 )
 	if t.icon then pnl:SetIcon( t.icon ) end
-	-- 字体缩放
-	if t.font then
-		pnl:SetFont( xlib.scaledFont( t.font ) )
-	elseif xlib.getScale() > 1.01 then
-		pnl:SetFont( xlib.scaledFont( "DermaDefault" ) )
-	end
+	if t.font then pnl:SetFont( t.font ) end
 	if t.btype and t.btype == "close" then
 		pnl.Paint = function( panel, w, h ) derma.SkinHook( "Paint", "WindowCloseButton", panel, w, h ) end
 	end
@@ -210,10 +148,9 @@ function xlib.makebutton( t )
 end
 function xlib.makeframe( t )
 	local pnl = vgui.Create( "DFrame", t.parent )
-	local sw, sh = xlib.scale( t.w ), xlib.scale( t.h )
-	pnl:SetSize( sw, sh )
+	pnl:SetSize( t.w, t.h )
 	if t.nopopup ~= true then pnl:MakePopup() end
-	pnl:SetPos( t.x and xlib.scale( t.x ) or ScrW()/2-sw/2, t.y and xlib.scale( t.y ) or ScrH()/2-sh/2 )
+	pnl:SetPos( t.x or ScrW()/2-t.w/2, t.y or ScrH()/2-t.h/2 )
 	pnl:SetTitle( t.label or "" )
 	if t.draggable ~= nil then pnl:SetDraggable( t.draggable ) end
 	if t.showclose ~= nil then pnl:ShowCloseButton( t.showclose ) end
@@ -223,8 +160,8 @@ function xlib.makeframe( t )
 end
 function xlib.makepropertysheet( t )
 	local pnl = vgui.Create( "DPropertySheet", t.parent )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-	pnl:SetSize( xlib.scale( t.w ), xlib.scale( t.h ) )
+	pnl:SetPos( t.x, t.y )
+	pnl:SetSize( t.w, t.h )
 	function pnl:Clear()
 		for _, Sheet in ipairs( self.Items ) do
 			Sheet.Panel:SetParent( t.offloadparent )
@@ -239,10 +176,9 @@ function xlib.makepropertysheet( t )
 end
 function xlib.maketextbox( t )
 	local pnl = vgui.Create( "DTextEntry", t.parent )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-	pnl:SetWide( xlib.scale( t.w ) )
-	pnl:SetTall( xlib.scale( t.h or 20 ) )
-	if xlib.getScale() > 1.01 then pnl:SetFont( xlib.scaledFont( "DermaDefault" ) ) end
+	pnl:SetPos( t.x, t.y )
+	pnl:SetWide( t.w )
+	pnl:SetTall( t.h or 20 )
 	if t.dock then pnl:Dock( t.dock ) end
 	if t.dockmargin then pnl:DockMargin( t.dockmargin[1], t.dockmargin[2], t.dockmargin[3], t.dockmargin[4] ) end
 	if t.dockpadding then pnl:DockPadding( t.dockpadding[1], t.dockpadding[3], t.dockpadding[3], t.dockpadding[4] ) end
@@ -405,16 +341,16 @@ function xlib.maketextbox( t )
 end
 function xlib.makelistview( t )
 	local pnl = vgui.Create( "DListView", t.parent )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-	pnl:SetSize( xlib.scale( t.w ), xlib.scale( t.h ) )
+	pnl:SetPos( t.x, t.y )
+	pnl:SetSize( t.w, t.h )
 	pnl:SetMultiSelect( t.multiselect )
-	pnl:SetHeaderHeight( xlib.scale( t.headerheight or 20 ) )
+	pnl:SetHeaderHeight( t.headerheight or 20 )
 	return pnl
 end
 function xlib.makecat( t )
 	local pnl = vgui.Create( "DCollapsibleCategory", t.parent )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-	pnl:SetSize( xlib.scale( t.w ), xlib.scale( t.h ) )
+	pnl:SetPos( t.x, t.y )
+	pnl:SetSize( t.w, t.h )
 	pnl:SetLabel( t.label or "" )
 	pnl:SetContents( t.contents )
 	t.contents:SetParent( pnl )
@@ -452,8 +388,8 @@ function xlib.makecat( t )
 end
 function xlib.makepanel( t )
 	local pnl = vgui.Create( "DPanel", t.parent )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-	pnl:SetSize( xlib.scale( t.w ), xlib.scale( t.h ) )
+	pnl:SetPos( t.x, t.y )
+	pnl:SetSize( t.w, t.h )
 	if t.dock then pnl:Dock( t.dock ) end
 	if t.dockmargin then pnl:DockMargin( t.dockmargin[1], t.dockmargin[2], t.dockmargin[3], t.dockmargin[4] ) end
 	if t.dockpadding then pnl:DockPadding( t.dockpadding[1], t.dockpadding[2], t.dockpadding[3], t.dockpadding[4] ) end
@@ -464,8 +400,8 @@ function xlib.makepanel( t )
 end
 function xlib.makescrollpanel( t )
 	local pnl = vgui.Create( "DScrollPanel", t.parent )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-	pnl:SetSize( xlib.scale( t.w ), xlib.scale( t.h ) )
+	pnl:SetPos( t.x, t.y )
+	pnl:SetSize( t.w, t.h )
 	if t.dock then pnl:Dock( t.dock ) end
 	if t.dockmargin then pnl:DockMargin( t.dockmargin[1], t.dockmargin[2], t.dockmargin[3], t.dockmargin[4] ) end
 	if t.dockpadding then pnl:DockPadding( t.dockpadding[1], t.dockpadding[2], t.dockpadding[3], t.dockpadding[4] ) end
@@ -477,21 +413,21 @@ end
 function xlib.makeXpanel( t )
 	local pnl = vgui.Create( "xlib_Panel", t.parent )
 	pnl:MakePopup()
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-	pnl:SetSize( xlib.scale( t.w ), xlib.scale( t.h ) )
+	pnl:SetPos( t.x, t.y )
+	pnl:SetSize( t.w, t.h )
 	if t.visible ~= nil then pnl:SetVisible( t.visible ) end
 	return pnl
 end
 function xlib.makenumberwang( t )
 	local pnl = vgui.Create( "DNumberWang", t.parent )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
+	pnl:SetPos( t.x, t.y )
 	pnl:SetDecimals( t.decimal or 0 )
 	pnl:SetMinMax( t.min or 0, t.max or 255 )
 	pnl:SizeToContents()
 	pnl:SetValue( t.value )
 	pnl:SetZPos( t.zpos or 0 )
-	if t.w then pnl:SetWide( xlib.scale( t.w ) ) end
-	if t.h then pnl:SetTall( xlib.scale( t.h ) ) end
+	if t.w then pnl:SetWide( t.w ) end
+	if t.h then pnl:SetTall( t.h ) end
 	return pnl
 end
 function xlib.makecombobox( t )
@@ -501,9 +437,8 @@ function xlib.makecombobox( t )
 	if t.dock then pnl:Dock( t.dock ) end
 	if t.dockmargin then pnl:DockMargin( t.dockmargin[1], t.dockmargin[2], t.dockmargin[3], t.dockmargin[4] ) end
 	if t.dockpadding then pnl:DockPadding( t.dockpadding[1], t.dockpadding[2], t.dockpadding[3], t.dockpadding[4] ) end
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-	pnl:SetSize( xlib.scale( t.w ), xlib.scale( t.h ) )
-	if xlib.getScale() > 1.01 then pnl:SetFont( xlib.scaledFont( "DermaDefault" ) ) end
+	pnl:SetPos( t.x, t.y )
+	pnl:SetSize( t.w, t.h )
 	pnl:SetZPos( t.zpos or 0 )
 	if ( t.enableinput == true ) then
 		pnl.TextEntry = vgui.Create( "DTextEntry", pnl )
@@ -612,8 +547,8 @@ function xlib.makecombobox( t )
 end
 function xlib.maketree( t )
 	local pnl = vgui.Create( "DTree", t.parent )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-	pnl:SetSize( xlib.scale( t.w ), xlib.scale( t.h ) )
+	pnl:SetPos( t.x, t.y )
+	pnl:SetSize( t.w, t.h )
 	function pnl:Clear()
 		if self.RootNode.ChildNodes then
 			for _, node in ipairs( self.RootNode.ChildNodes:GetChildren() ) do
@@ -627,7 +562,7 @@ function xlib.maketree( t )
 end
 function xlib.makecolorpicker( t )
 	local pnl = vgui.Create( "xlibColorPanel", t.parent )
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
+	pnl:SetPos( t.x, t.y )
 	if t.noalphamodetwo then pnl:NoAlphaModeTwo() end
 	if t.addalpha then
 		pnl:AddAlphaBar()
@@ -680,8 +615,8 @@ end
 function xlib.makeprogressbar( t )
 	local pnl = vgui.Create( "DProgress", t.parent )
 	pnl.Label = xlib.makelabel{ x=5, y=3, w=(t.w or 100), textcolor=SKIN.text_dark, parent=pnl }
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-	pnl:SetSize( xlib.scale( t.w or 100 ), xlib.scale( t.h or 20 ) )
+	pnl:SetPos( t.x, t.y )
+	pnl:SetSize( t.w or 100, t.h or 20 )
 	pnl:SetFraction( t.value or 0 )
 	if t.skin then pnl:SetSkin( t.skin ) end
 	if t.visible ~= nil then pnl:SetVisible( t.visible ) end
@@ -695,11 +630,10 @@ end
 function xlib.makeslider( t )
 	local pnl = vgui.Create( "DNumSlider", t.parent )
 	pnl.PerformLayout = function() end
-	pnl:SetPos( xlib.scale( t.x ), xlib.scale( t.y ) )
-	pnl:SetWide( xlib.scale( t.w or 100 ) )
-	pnl:SetTall( xlib.scale( t.h or 20 ) )
+	pnl:SetPos( t.x, t.y )
+	pnl:SetWide( t.w or 100 )
+	pnl:SetTall( t.h or 20 )
 	pnl:SetText( t.label or "" )
-	if xlib.getScale() > 1.01 then pnl:SetFont( xlib.scaledFont( "DermaDefault" ) ) end
 	if t.dock then pnl:Dock( t.dock ) end
 	if t.dockmargin then pnl:DockMargin( t.dockmargin[1], t.dockmargin[2], t.dockmargin[3], t.dockmargin[4] ) end
 	if t.dockpadding then pnl:DockPadding( t.dockpadding[1], t.dockpadding[2], t.dockpadding[3], t.dockpadding[4] ) end

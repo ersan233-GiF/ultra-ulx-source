@@ -647,6 +647,7 @@ T["xgui_offline_desc"] = "XGUI 将在本地以离线模式运行。部分功能�
 T["xgui_reconnecting"] = "XGUI: 正在尝试重新连接..."
 T["xgui_error"] = "XGUI 错误"
 T["xgui_motd_title"] = "ULX 每日消息"
+T["xgui_infobar"] = "Ultra ULX 管理插件 :: XGUI |  ULX %s  |  ULib %s"
 T["xgui_unsupported"] = "不支持"
 T["sv_ban_duration"] = "封禁时长:"
 T["time_permanent"] = "永久"

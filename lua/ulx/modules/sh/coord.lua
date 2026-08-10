@@ -2,7 +2,7 @@ local L = ULib.ulx_lang
 local CAT = "cat_utility"
 if SERVER then
 	util.AddNetworkString("ulx_coordhud")
-	util.AddNetworkString("ulx_coord_req")
+
 	util.AddNetworkString("ulx_coord_data")
 	local hudEnabled = {}
 	function ulx.coordhud(calling_ply, target_plys, active)
@@ -86,14 +86,6 @@ if SERVER then
 		end
 		return targets
 	end
-	net.Receive("ulx_coord_req", function(len, ply)
-		if not ply:query("ulx coord") then return end
-		local n = net.ReadUInt(8)
-		local tg = readValidatedTargets(ply, n)
-		if #tg == 0 then return end
-		local a = net.ReadBool(); local m = net.ReadUInt(4); local ts = net.ReadString()
-		for _, p in ipairs(tg) do local d = getData(p); d.enabled = a; d.mode = m; d.targetSid = ts; broadcast(p) end
-	end)
 	local lastPosCache = {}
 	timer.Create("ULXCoordBC", 0.5, 0, function()
 		for _, p in ipairs(player.GetAll()) do

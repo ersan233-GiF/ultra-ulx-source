@@ -15,7 +15,7 @@ if SERVER then
 	util.AddNetworkString("ulx_coord_data")
 	util.AddNetworkString("ulx_community_halo")
 	util.AddNetworkString("ulx_community_trail")
-	util.AddNetworkString("ulx_community_thirdperson")
+
 	util.AddNetworkString("ulx_community_toggleview")
 	util.AddNetworkString("ulx_community_color")
 	util.AddNetworkString("ulx_community_stopsound")
@@ -666,15 +666,6 @@ if CLIENT then
 	end)
 	net.Receive("ulx_community_cleardecals", function()
 		RunConsoleCommand("r_cleardecals")
-	end)
-	net.Receive("ulx_community_thirdperson", function()
-		if net.ReadBool() then
-			hook.Add("ShouldDrawLocalPlayer", "ULXThirdPerson", function() return true end)
-			hook.Add("CalcView", "ULXThirdPersonCam", thirdPersonCam)
-		else
-			hook.Remove("ShouldDrawLocalPlayer", "ULXThirdPerson")
-			hook.Remove("CalcView", "ULXThirdPersonCam")
-		end
 	end)
 	net.Receive("ulx_community_toggleview", toggleThirdPerson)
 	local haloEntities = {}

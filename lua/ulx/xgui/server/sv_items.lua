@@ -35,7 +35,7 @@ end
 if SERVER then
 	if not ulx_items_net_init then
 		util.AddNetworkString( "ulx_items_give" )
-		util.AddNetworkString( "ulx_items_ammo" )
+
 		util.AddNetworkString( "ulx_items_inventory" )
 		util.AddNetworkString( "ulx_items_spawn" )
 		util.AddNetworkString( "ulx_items_spawn_undo" )
@@ -280,20 +280,6 @@ if SERVER then
 		local result = ulx.giveItem( ply, targets, classname, quantity, secAmmo )
 		if #result > 0 then
 			ulx.fancyLogKeyed( ply, "items_give_log", nil, #result, classname, quantity )
-		end
-	end )
-	net.Receive( "ulx_items_ammo", function( len, ply )
-		if not ply:query( "xgui_manageitems" ) then ULib.tsayError(ply, L.T("items_no_permission"), true); return end
-		local count = net.ReadUInt( 8 )
-		local targets = readValidatedTargets( ply, count, "xgui_manageitems" )
-		if #targets == 0 then return end
-		local ammoType = net.ReadString()
-		local amount = net.ReadUInt( 16 )
-		local result = ulx.giveAmmo( ply, targets, ammoType, amount )
-		if ammoType == "" then
-			ulx.fancyLogKeyed( ply, "items_ammo_all_log", nil, #result )
-		else
-			ulx.fancyLogKeyed( ply, "items_ammo_log", nil, #result, ammoType, amount )
 		end
 	end )
 	local function smartGroundSpawn( entClass, owner, quantity, centerHit, ang, vdata, mdl )

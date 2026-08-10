@@ -38,7 +38,6 @@ end
 
 if SERVER then
 	util.AddNetworkString("ulx_bhop")
-	util.AddNetworkString("ulx_bhop_xgui") -- XGUI relay
 
 	-- ============================================================
 	-- Global CVar management (reference-counted)
@@ -164,22 +163,6 @@ if SERVER then
 
 		return targets
 	end
-
-	net.Receive("ulx_bhop_xgui", function(len, admin)
-		if not IsValid(admin) or not admin:query("ulx bhop") then return end
-		local n      = net.ReadUInt(8)
-		local enable = net.ReadBool()
-		local limit  = net.ReadUInt(16)
-		local steamIDs = {}
-		for _ = 1, n do
-			steamIDs[#steamIDs + 1] = net.ReadString()
-		end
-
-		local targets = validateXGUITargets(admin, steamIDs)
-		if #targets == 0 then return end
-
-		ulx.bhop(admin, targets, limit, not enable)
-	end)
 
 	-- ============================================================
 	-- SetupMove: per-player movement (minimal, community standard)

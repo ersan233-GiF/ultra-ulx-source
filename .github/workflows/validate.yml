@@ -1,0 +1,25 @@
+name: Ultra ULX 验证
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    name: 验证脚本 + 语言键检查
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 语言键检查（4 语言对齐）
+        run: node scripts/check_langs.js
+
+      - name: Lua 语法验证
+        run: bash scripts/validate.sh

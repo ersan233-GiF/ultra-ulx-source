@@ -1,18 +1,17 @@
 {
   "recommendations": [
     "openai.chatgpt",                  // Codex IDE extension
-    // ── Lua 语言支持（核心） ──
-    "sumneko.lua",                     // Lua Language Server — 代码补全、诊断、格式化
-    "pollux.gmod-glua-ls",             // GLua Language Server — GMod API 类型补全
-
-    // ── GMod 语法高亮和格式化 ──
-    "venner.vscode-glua-enhanced",     // GLua Enhanced — 语法高亮、着色、格式化
-    "acidic9.glua",                    // GLua Syntax Highlight — 备选语法高亮
+    // ── GLua 语言服务器（核心：Rust 后端，IntelliSense + 调试器 + MCP） ──
+    "pollux.gmod-glua-ls",             // GLua Language Server — GMod API 类型补全、诊断、调试
 
     // ── 辅助工具 ──
     "xyz.local-history",               // Local History — 本地文件历史记录
     "gruntfuggly.todo-tree",           // Todo Tree — 高亮 TODO/FIXME 注释
     "usernamehw.errorlens",            // Error Lens — 内联错误提示
     "editorconfig.editorconfig"        // EditorConfig — 统一编码风格
+  ],
+  "unwantedRecommendations": [
+    "venner.vscode-glua-enhanced",     // 与 GLuaLS 冲突：会阻止语言服务器启动（官方文档明确）
+    "acidic9.glua"                     // 冗余：GLuaLS 自带 GLua 语法高亮
   ]
 }

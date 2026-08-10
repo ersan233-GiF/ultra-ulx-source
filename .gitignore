@@ -57,3 +57,6 @@ materials/
 models/
 resource/
 sound/
+
+# ── GLuaLS 工作区本地配置（机器相关，不提交） ──
+.gluarc.json

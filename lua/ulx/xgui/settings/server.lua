@@ -661,7 +661,7 @@ local function registerMOTDChangeEventsSlider( slider, setting )
 	local tmpfunc = slider.Slider.SetDragging
 	slider.Slider.SetDragging = function( self, bval )
 		tmpfunc( self, bval )
-		if ( !bval ) then
+		if not bval then
 			net.Start( "XGUI.UpdateMotdData" )
 				net.WriteString( setting )
 				net.WriteString( slider.TextArea:GetValue() )

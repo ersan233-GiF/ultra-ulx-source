@@ -15,7 +15,9 @@ function xgui.load_helpers()
 	end
 	hook.Add( "OnTextEntryLoseFocus", "XGUI_LoseKeyboardFocus", loseKeyboardFocus )
 	function xgui.makeXGUIbase()
-		xgui.anchor = xlib.makeXpanel{ w=600, h=420, x=ScrW()/2-300, y=ScrH()/2-270 }
+		-- 自适应等比缩放: 窗口与内容统一按 xlib.getScale() 放大, 居中按缩放后半宽/半高
+		local sc = xlib.getScale()
+		xgui.anchor = xlib.makeXpanel{ w=600, h=420, x=ScrW()/2-300*sc, y=ScrH()/2-270*sc }
 		xgui.anchor:SetVisible( false )
 		xgui.anchor:SetKeyboardInputEnabled( false )
 		xgui.anchor.Paint = function( self, w, h ) hook.Call( "XLIBDoAnimation" ) end

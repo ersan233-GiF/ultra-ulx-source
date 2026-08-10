@@ -1106,6 +1106,9 @@ xlib.animRun = function()
 	end
 end
 hook.Add( "XLIBDoAnimation", "xlib_runAnims", xlib.animRun )
+-- 热路径局部缓存: 动画队列每帧处理
+local table = table
+local unpack = unpack
 xlib.animQueue = {}
 xlib.animBackupQueue = {}
 xlib.animStep = 0

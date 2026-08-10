@@ -1,5 +1,16 @@
 local L = ULib.ulx_lang
 local CATEGORY_NAME = "cat_chat"
+-- 热路径局部缓存: PlayerSay/语音钩子每次触发, 让库查找走局部表
+local string = string
+local math = math
+local table = table
+local player = player
+local team = team
+local game = game
+local Msg = Msg
+local CurTime = CurTime
+local GetConVarNumber = GetConVarNumber
+local ULib = ULib
 function ulx.psay( calling_ply, target_ply, message )
 	if calling_ply:GetNWBool( "ulx_muted", false ) then
 		ULib.tsayError( calling_ply, L.T("chat_psay_self"), true )

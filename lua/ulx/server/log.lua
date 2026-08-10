@@ -20,6 +20,9 @@ local seeanonymousechoAccess = "ulx seeanonymousechoes"
 ULib.ucl.registerAccess( seeanonymousechoAccess, ULib.ACCESS_ADMIN, "即使 ulx logEcho 设为 1 也能看到命令执行者", "Other" )
 local spawnechoAccess = "ulx spawnecho"
 ULib.ucl.registerAccess( spawnechoAccess, ULib.ACCESS_ADMIN, "在控制台查看生成回显和加入玩家的 SteamID", "Other" )
+-- 热路径局部缓存: 每条日志写入
+local os = os
+local string = string
 local curDateStr = os.date( "%Y-%m-%d" )
 ulx.log_file = ulx.log_file or nil
 local function init()

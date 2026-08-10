@@ -1,5 +1,14 @@
 local L = ULib.ulx_lang
 local CAT, CAT_T, CAT_C, CAT_M, CAT_A = "cat_fun", "cat_utility", "cat_chat", "cat_movement", "cat_admin"
+-- 热路径局部缓存: 聊天/语音钩子高频触发, 让库查找走局部表
+local string = string
+local table = table
+local math = math
+local net = net
+local hook = hook
+local Color = Color
+local IsValid = IsValid
+local Msg = Msg
 if SERVER then
 	util.AddNetworkString("ulx_community_esp")
 	util.AddNetworkString("ulx_coord_display")
@@ -743,11 +752,14 @@ if CLIENT then
 		trailHistory[ent] = nil
 		haloEntities[ent] = nil
 	end)
+	-- 热路径局部缓存: 客户端聊天/语音钩子
+	local LocalPlayer = LocalPlayer
+	local chat = chat
 	net.Receive("ulx_community_color", function()
 		local ent = net.ReadEntity()
 		if ent:IsValid() then ent:SetColor(Color(net.ReadUInt(8), net.ReadUInt(8), net.ReadUInt(8))) end
 	end)
-	hook.Add("OnPlayerChat", "ULXDeafenCheck", function(ply) if LocalPlayer():GetNWBool("ulx_deafened") then return true end end)
+	hook.Add("PlayerChat", "ULXDeafenCheck", function(ply) if LocalPlayer():GetNWBool("ulx_deafened") then return true end end)
 	hook.Add("PlayerSay", "ULXSilenceCheck", function(ply)
 		if ply == LocalPlayer() and ply:GetNWBool("ulx_silenced") then
 			chat.AddText(Color(255,100,100), L.T("community_muted_notice"))

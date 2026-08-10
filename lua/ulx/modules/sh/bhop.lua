@@ -1,238 +1,260 @@
 -- ============================================================
--- Ultra ULX BHOP Module — Per-Player Bunny Hop System
---
--- Design: Zero global CVar changes. Only bhop-specific physics
--- (air accel, friction, slope, speed cap, active-jump) are
--- simulated per-player. Server base movement is NEVER overridden.
--- Other players are completely unaffected.
---
--- Active-jump: server-side AddKey(IN_JUMP) every ground tick
--- while holding jump. Combined with client CreateMove auto-jump,
--- this guarantees jump fires at the earliest possible moment
--- regardless of crouch state — the engine decides when.
+-- Ultra ULX BHOP Module — Community-Standard Approach
 -- ============================================================
-local L = ULib.ulx_lang
-local CAT = L.T("cat_movement")
+--  DESIGN (matches 99% of workshop bhop addons):
+--    OPTIONAL LEGACY GLOBAL LAYER (reference-counted):
+--      Disabled by default to avoid leaking air acceleration to
+--      players who were not granted BHop.
+--
+--    PER-PLAYER LAYER (SetupMove, minimal):
+--      Speed cap removal (SetMaxSpeed only, no velocity touch)
+--      Stamina removal (strip IN_SPEED, no velocity touch)
+--      Speed limit (hard cap, only when limit > 0)
+--      ZERO velocity manipulation → engine handles all movement
+--
+--    CLIENT:
+--      CreateMove one-tick auto-jump while the user holds jump.
+--
+--  KEY INSIGHT:
+--    The default mode keeps BHop authorization per-player and avoids
+--    global movement CVars. Server owners who want the old workshop-
+--    style global air acceleration can opt in with
+--    ulx_bhop_global_airaccelerate 1.
+-- ============================================================
+local L   = ULib.ulx_lang
+local CAT = "cat_movement"
 
 -- ============================================================
--- BHOP Physics Constants
+-- Tuning constants
 -- ============================================================
-local BHOP_AIR_ACCELERATE   = 2000   -- air strafe sensitivity
-local BHOP_GROUND_FRICTION  = 4      -- target friction (server default=8)
-local BHOP_SLOPE_EFFICIENCY = 0.4    -- gravity→horizontal conversion (0~1)
-local BHOP_MAX_SPEED        = 10000  -- speed cap removal
-local BHOP_AIR_SPEED_CAP    = 30     -- Source engine air wishspeed cap
-local BHOP_SLOPE_MIN_Z      = 0.7    -- minimum standable slope normal.z
+local MAX_SPEED = 10000 -- Effectively unlimited
+
+-- ============================================================
+-- Utility: horizontal speed
+-- ============================================================
+local function hSpeed(v)
+	return math.sqrt(v.x * v.x + v.y * v.y)
+end
 
 if SERVER then
 	util.AddNetworkString("ulx_bhop")
+	util.AddNetworkString("ulx_bhop_xgui") -- XGUI relay
 
-	local bhopActive   = {} -- SteamID64 → speedlimit (0=unlimited, nil=inactive)
-	local plySIDs      = {} -- SteamID64 cache
-	local lastOnGround = {} -- air→ground transition detection
-	local lastAirTime  = {} -- CurTime() of last air frame; gates bhop-only physics
+	-- ============================================================
+	-- Global CVar management (reference-counted)
+	-- ============================================================
+	local bhopCount  = 0
+	local savedCvars = {}
+	local BHOP_CVARS  = { "sv_airaccelerate" }
+	local BHOP_VALUES = { "300"              }
+	local globalAirAccel = CreateConVar("ulx_bhop_global_airaccelerate", "0", FCVAR_ARCHIVE, "Legacy mode: temporarily set sv_airaccelerate globally while ULX BHop is active.")
 
+	local function applyGlobalCvars()
+		bhopCount = bhopCount + 1
+		if globalAirAccel:GetBool() and bhopCount == 1 then
+			for i, cv in ipairs(BHOP_CVARS) do
+				savedCvars[cv] = GetConVarString(cv) or BHOP_VALUES[i]
+				RunConsoleCommand(cv, BHOP_VALUES[i])
+			end
+		end
+	end
+
+	local function restoreGlobalCvars()
+		bhopCount = math.max(bhopCount - 1, 0)
+		if bhopCount == 0 then
+			for _, cv in ipairs(BHOP_CVARS) do
+				if savedCvars[cv] then RunConsoleCommand(cv, savedCvars[cv]) end
+			end
+			savedCvars = {}
+		end
+	end
+
+	-- Safety: restore on shutdown
+	hook.Add("ShutDown", "ULXBHopRestore", function()
+		if bhopCount > 0 then
+			for _, cv in ipairs(BHOP_CVARS) do
+				if savedCvars[cv] then RunConsoleCommand(cv, savedCvars[cv]) end
+			end
+		end
+	end)
+
+	-- ============================================================
+	-- Per-player state
+	-- active[sid] = speedlimit (0=unlimited, nil=off)
+	-- ============================================================
+	local active   = {}
+	local sidCache = {}
+
+	local function getPlayerKey(ply)
+		local sid = sidCache[ply]
+		if sid then return sid end
+
+		if ply:IsBot() then
+			sid = "BOT:" .. ply:UserID()
+		else
+			sid = ply:SteamID64()
+			if not sid or sid == "" or sid == "0" then sid = ply:SteamID() end
+			if not sid or sid == "" then sid = tostring(ply:UserID()) end
+		end
+
+		sidCache[ply] = sid
+		return sid
+	end
+
+	-- ============================================================
+	-- ulx.bhop(calling_ply, targets, speedlimit, should_disable)
+	-- ============================================================
 	function ulx.bhop(calling_ply, target_plys, speedlimit, should_disable)
-		local active = not should_disable
+		local enable = not should_disable
 		speedlimit = tonumber(speedlimit) or 0
+
 		for _, ply in ipairs(target_plys) do
-			local sid = plySIDs[ply] or ply:SteamID64()
-			plySIDs[ply] = sid
-			if active then
-				bhopActive[sid] = speedlimit
-				if speedlimit > 0 then
-					ULib.tsayColor(ply, true, Color(100,255,100), L.T("bhop_enabled_limit", speedlimit))
-				else
-					ULib.tsayColor(ply, true, Color(100,255,100), L.T("bhop_enabled"))
+			local sid = getPlayerKey(ply)
+
+			if enable then
+				if active[sid] == nil then
+					applyGlobalCvars()
 				end
+				active[sid] = speedlimit
+				ULib.tsayColor(ply, true, Color(100, 255, 100),
+					speedlimit > 0 and L.T("bhop_enabled_limit", speedlimit) or L.T("bhop_enabled"))
 			else
-				if bhopActive[sid] ~= nil then
-					bhopActive[sid] = nil
-					ULib.tsayColor(ply, true, Color(255,180,100), L.T("bhop_disabled"))
+				if active[sid] ~= nil then
+					active[sid] = nil
+					restoreGlobalCvars()
+					ULib.tsayColor(ply, true, Color(255, 180, 100), L.T("bhop_disabled"))
 				end
 			end
+
 			net.Start("ulx_bhop")
-			net.WriteBool(active)
+			net.WriteBool(enable)
 			net.WriteUInt(speedlimit, 16)
 			net.Send(ply)
 		end
-		ulx.fancyLogAdmin(calling_ply, true, active and L.T("bhop_enable_log") or L.T("bhop_disable_log"), target_plys)
+
+		ulx.fancyLogKeyedSilent(calling_ply, enable and "bhop_enable_log" or "bhop_disable_log", target_plys)
 	end
 
-	net.Receive("ulx_bhop", function(len, ply)
-		if not ply:query("ulx bhop") then return end
-		local n = net.ReadUInt(8)
-		local targets = {}
+	-- ============================================================
+	-- XGUI → Server relay (admin client sends batch toggle)
+	-- ============================================================
+	local function validateXGUITargets(admin, steamIDs)
+		local selectors = {}
+		local seen = {}
+
+		for _, sid64 in ipairs(steamIDs) do
+			local ply = player.GetBySteamID64(sid64)
+			if IsValid(ply) and not seen[ply] then
+				local id = ULib.getUniqueIDForPlayer(ply)
+				if id then
+					selectors[#selectors + 1] = "$" .. id
+					seen[ply] = true
+				end
+			end
+		end
+
+		if #selectors == 0 then return {} end
+
+		local parser = ULib.cmds.PlayersArg()
+		local targets, err = parser:parseAndValidate(admin, table.concat(selectors, ","), { cmd = "ulx bhop", type = ULib.cmds.PlayersArg })
+		if not targets then
+			ULib.tsayError(admin, err or L.T("cmd_cannot_target_any"), true)
+			return {}
+		end
+
+		return targets
+	end
+
+	net.Receive("ulx_bhop_xgui", function(len, admin)
+		if not IsValid(admin) or not admin:query("ulx bhop") then return end
+		local n      = net.ReadUInt(8)
+		local enable = net.ReadBool()
+		local limit  = net.ReadUInt(16)
+		local steamIDs = {}
 		for _ = 1, n do
-			local p = player.GetBySteamID64(net.ReadString())
-			if IsValid(p) then targets[#targets + 1] = p end
+			steamIDs[#steamIDs + 1] = net.ReadString()
 		end
+
+		local targets = validateXGUITargets(admin, steamIDs)
 		if #targets == 0 then return end
-		local a = net.ReadBool()
-		local sl = net.ReadUInt(16)
-		for _, p in ipairs(targets) do
-			local sid = plySIDs[p] or p:SteamID64()
-			plySIDs[p] = sid
-			if a then bhopActive[sid] = sl else bhopActive[sid] = nil end
-			net.Start("ulx_bhop")
-			net.WriteBool(a)
-			net.WriteUInt(sl, 16)
-			net.Send(p)
-		end
+
+		ulx.bhop(admin, targets, limit, not enable)
 	end)
 
 	-- ============================================================
-	-- SetupMove: per-player physics + active-jump
+	-- SetupMove: per-player movement (minimal, community standard)
+	-- Default mode does not change global movement CVars. We only do:
+	--   1. Speed cap removal (SetMaxSpeed, no velocity touch)
+	--   2. Stamina removal (strip IN_SPEED, no velocity touch)
+	--   3. Speed limit (only active when limit > 0)
 	-- ============================================================
 	hook.Add("SetupMove", "ULXBHop", function(ply, mv, cmd)
-		local sid = plySIDs[ply] or ply:SteamID64()
-		plySIDs[ply] = sid
-		local sl = bhopActive[sid]
-		if sl == nil then return end
+		local sid = getPlayerKey(ply)
+		local limit = active[sid]
+		if limit == nil then return end
 
 		if not ply:Alive() or ply:GetMoveType() ~= MOVETYPE_WALK
-		   or ply:InVehicle() or ply:WaterLevel() > 1 then
-			lastOnGround[sid] = nil
-			lastAirTime[sid] = nil
-			return
-		end
+			or ply:InVehicle() or ply:WaterLevel() > 1 then return end
 
-		local onGround    = bit.band(ply:GetFlags(), FL_ONGROUND) == FL_ONGROUND
-		local pressingJump = cmd and bit.band(cmd:GetButtons(), IN_JUMP) ~= 0
+		-- ── 1. Speed cap removal ──
+		mv:SetMaxSpeed(MAX_SPEED)
+		mv:SetMaxClientSpeed(MAX_SPEED)
 
-		-- ============================================================
-		-- [Active Jump] Unconditional, high-frequency. Like scroll-wheel:
-		-- every single ground tick while holding jump → AddKey(IN_JUMP).
-		-- The engine fires the jump when physically able (collision box,
-		-- duck cooldown, etc.). Combined with client CreateMove, this
-		-- guarantees zero missed jumps regardless of crouch or terrain.
-		-- ============================================================
-		if onGround and pressingJump then
-			cmd:AddKey(IN_JUMP)
-		end
-
-		-- [Layer 0] Remove engine speed cap
-		mv:SetMaxSpeed(BHOP_MAX_SPEED)
-		mv:SetMaxClientSpeed(BHOP_MAX_SPEED)
-		local vel = mv:GetVelocity()
-
-		-- [Layer 1] AIR
-		if not onGround then
-			if cmd then
-				local btns = cmd:GetButtons()
-				if bit.band(btns, IN_JUMP) ~= 0 then
-					cmd:SetButtons(bit.band(btns, bit.bnot(IN_JUMP)))
-				end
-			end
-			local ang = mv:GetMoveAngles()
-			local fwd, right = ang:Forward(), ang:Right()
-			fwd.z = 0; fwd:Normalize()
-			right.z = 0; right:Normalize()
-			local fmove, smove = mv:GetForwardSpeed(), mv:GetSideSpeed()
-			local wishvel = fwd * fmove + right * smove
-			wishvel.z = 0
-			local wishspd = wishvel:Length()
-			if wishspd > 0 then
-				if wishspd > BHOP_AIR_SPEED_CAP then
-					wishvel = wishvel * (BHOP_AIR_SPEED_CAP / wishspd)
-					wishspd = BHOP_AIR_SPEED_CAP
-				end
-				local wishdir = wishvel / wishspd
-				local currentspeed = vel.x * wishdir.x + vel.y * wishdir.y
-				local addspeed = wishspd - currentspeed
-				if addspeed > 0 then
-					local accelspeed = BHOP_AIR_ACCELERATE * wishspd * FrameTime()
-					if accelspeed > addspeed then accelspeed = addspeed end
-					vel = Vector(vel.x + wishdir.x * accelspeed, vel.y + wishdir.y * accelspeed, vel.z)
-					mv:SetVelocity(vel)
-				end
+		-- ── 2. Stamina removal ──
+		if ply:OnGround() then
+			local buttons = mv:GetButtons()
+			if bit.band(buttons, IN_SPEED) ~= 0 then
+				mv:SetButtons(bit.band(buttons, bit.bnot(IN_SPEED)))
 			end
 		end
 
-		-- [Layer 2] GROUND
-		if onGround then
-			local justLanded = (lastOnGround[sid] == false)
-			local wasRecentlyAirborne = lastAirTime[sid] and (CurTime() - lastAirTime[sid] < 0.3)
-			if justLanded and wasRecentlyAirborne then
-				local vertSpeed = math.abs(vel.z)
-				if vertSpeed > 50 then
-					local pos = ply:GetPos()
-					local tr = util.TraceHull({
-						start  = pos,
-						endpos = Vector(pos.x, pos.y, pos.z - 256),
-						mins   = ply:OBBMins(),
-						maxs   = ply:OBBMaxs(),
-						mask   = MASK_PLAYERSOLID_BRUSHONLY,
-						filter = ply
-					})
-					if tr.Hit and tr.HitNormal.z >= BHOP_SLOPE_MIN_Z and tr.HitNormal.z < 1.0 then
-						local dx, dy = -tr.HitNormal.x, -tr.HitNormal.y
-						local dh = math.sqrt(dx * dx + dy * dy)
-						if dh > 0.01 then
-							dx, dy = dx / dh, dy / dh
-							local steepness = math.sqrt(1.0 - tr.HitNormal.z * tr.HitNormal.z)
-							local boost = vertSpeed * steepness * BHOP_SLOPE_EFFICIENCY
-							vel = Vector(vel.x + dx * boost, vel.y + dy * boost, vel.z)
-							mv:SetVelocity(vel)
-						end
-					end
-				end
+		-- ── 3. Speed limit (hard cap, only when set) ──
+		if limit > 0 then
+			local vel = mv:GetVelocity()
+			local h = hSpeed(vel)
+			if h > limit then
+				local scale = limit / h
+				mv:SetVelocity(Vector(vel.x * scale, vel.y * scale, vel.z))
 			end
-			if not justLanded and wasRecentlyAirborne then
-				local hspeed = math.sqrt(vel.x * vel.x + vel.y * vel.y)
-				local fmove = mv:GetForwardSpeed()
-				local smove = mv:GetSideSpeed()
-				local hasInput = math.abs(fmove) > 0 or math.abs(smove) > 0
-				if hspeed > 100 and hasInput then
-					local dt = FrameTime()
-					local compensate = (1.0 - BHOP_GROUND_FRICTION * dt) / math.max(1.0 - 8.0 * dt, 0.01)
-					compensate = math.Clamp(compensate, 1.0, 1.1)
-					vel = Vector(vel.x * compensate, vel.y * compensate, vel.z)
-					mv:SetVelocity(vel)
-				end
-			end
-			if sl > 0 then
-				local h = math.sqrt(vel.x * vel.x + vel.y * vel.y)
-				if h > sl then
-					local scale = sl / h
-					mv:SetVelocity(Vector(vel.x * scale, vel.y * scale, vel.z))
-				end
-			end
-		else
-			lastAirTime[sid] = CurTime()
 		end
-
-		lastOnGround[sid] = onGround
 	end)
 
+	-- ============================================================
+	-- Cleanup on disconnect
+	-- ============================================================
 	hook.Add("PlayerDisconnected", "ULXBHopDisc", function(ply)
-		local sid = plySIDs[ply] or ply:SteamID64()
-		bhopActive[sid]   = nil
-		plySIDs[ply]      = nil
-		lastOnGround[sid] = nil
-		lastAirTime[sid]  = nil
+		local sid = getPlayerKey(ply)
+		if active[sid] ~= nil then
+			active[sid] = nil
+			restoreGlobalCvars()
+		end
+		sidCache[ply] = nil
 	end)
 
-else -- CLIENT
+else -- ============================================================
+	-- CLIENT: Auto-jump system
+	-- ============================================================
 	local bhopActive = false
 
 	net.Receive("ulx_bhop", function()
 		bhopActive = net.ReadBool()
-		net.ReadUInt(16)
+		net.ReadUInt(16) -- speedlimit (reserved for future use)
 	end)
 
+	-- ============================================================
+	-- CreateMove: scroll-wheel style auto-jump
+	-- ============================================================
 	hook.Add("CreateMove", "ULXBHopCM", function(cmd)
 		if not bhopActive then return end
+		if not cmd:KeyDown(IN_JUMP) then return end
+
 		local ply = LocalPlayer()
 		if not IsValid(ply) or not ply:Alive() then return end
 		if ply:GetMoveType() ~= MOVETYPE_WALK or ply:InVehicle() or ply:WaterLevel() > 1 then
 			return
 		end
-		if not cmd:KeyDown(IN_JUMP) then return end
 
-		-- Unconditional: ground → AddKey, air → RemoveKey.
-		-- Like scroll-wheel jump — never misses a tick.
-		if bit.band(ply:GetFlags(), FL_ONGROUND) == FL_ONGROUND then
+		if ply:OnGround() then
 			cmd:AddKey(IN_JUMP)
 		else
 			cmd:RemoveKey(IN_JUMP)
@@ -240,12 +262,15 @@ else -- CLIENT
 	end)
 end
 
+-- ============================================================
+-- Command registration (admin-only)
+-- ============================================================
 if not ulx.bhop then function ulx.bhop() end end
 local bhopCmd = ulx.command(CAT, "ulx bhop", ulx.bhop, "!bhop")
 bhopCmd:addParam{ type = ULib.cmds.PlayersArg }
 bhopCmd:addParam{ type = ULib.cmds.NumArg, min = 0, max = 5000, default = 0, hint = L.T("hint_speedlimit"), ULib.cmds.optional, ULib.cmds.round }
 bhopCmd:addParam{ type = ULib.cmds.BoolArg, invisible = true }
 bhopCmd:defaultAccess(ULib.ACCESS_ADMIN)
-bhopCmd:help( L.T("cmd_bhop_help") )
+bhopCmd:help(L.T("cmd_bhop_help"))
 bhopCmd:setOpposite("ulx unbhop", {_, _, _, true}, "!unbhop")
-if not UltraULX_SilentReRegister then Msg( L.T("bhop_loaded") .. "\n" ) end
+if not ulx._silentReReg then Msg(L.T("bhop_loaded") .. "\n") end

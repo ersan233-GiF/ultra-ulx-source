@@ -1,5 +1,7 @@
 --sv_ai_bot -- Server-side native bot control for AI Bot management tab
 
+local L = ULib.ulx_lang
+
 local function init()
 	ULib.ucl.registerAccess( "xgui_managebots", "superadmin", "允许在 XGUI 中使用 AI BOT 管理面板。", "XGUI" )
 
@@ -21,7 +23,7 @@ local function init()
 		local bot = getBotByUserID( args[1] )
 		if bot then
 			bot:Freeze( true )
-			ulx.fancyLogAdmin( ply, "#A 冻结了 BOT #T", bot )
+			ulx.fancyLogKeyed( ply, "bot_freeze_log", bot )
 		end
 	end )
 
@@ -31,7 +33,7 @@ local function init()
 		local bot = getBotByUserID( args[1] )
 		if bot then
 			bot:Freeze( false )
-			ulx.fancyLogAdmin( ply, "#A 解冻了 BOT #T", bot )
+			ulx.fancyLogKeyed( ply, "bot_unfreeze_log", bot )
 		end
 	end )
 
@@ -41,7 +43,7 @@ local function init()
 		local bot = getBotByUserID( args[1] )
 		if bot then
 			bot:StripWeapons()
-			ulx.fancyLogAdmin( ply, "#A 缴械了 BOT #T", bot )
+			ulx.fancyLogKeyed( ply, "bot_strip_log", bot )
 		end
 	end )
 
@@ -52,7 +54,7 @@ local function init()
 		local hp = tonumber( args[2] )
 		if bot and hp then
 			bot:SetHealth( hp )
-			ulx.fancyLogAdmin( ply, "#A 设置了 BOT #T 血量为 #i", bot, hp )
+			ulx.fancyLogKeyed( ply, "bot_hp_log", bot, hp )
 		end
 	end )
 
@@ -61,8 +63,8 @@ local function init()
 		if not ULib.ucl.query( ply, "xgui_managebots" ) then return end
 		local bot = getBotByUserID( args[1] )
 		if bot then
-			ulx.fancyLogAdmin( ply, "#A 踢出了 BOT #T", bot )
-			bot:Kick( "已被管理员移除" )
+			ulx.fancyLogKeyed( ply, "bot_kick_log", bot )
+		bot:Kick( L.T("community_bot_removed") )
 		end
 	end )
 	-- BOT 生成时自动去除所有武器和工具

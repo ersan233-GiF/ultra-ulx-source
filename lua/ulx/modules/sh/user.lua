@@ -1,5 +1,5 @@
 local L = ULib.ulx_lang
-local CATEGORY_NAME = L.T("cat_user")
+local CATEGORY_NAME = "cat_user"
 -- 辅助: 从玩家或ID获取用户名 + UCL数据
 local function getUserInfo( id_or_ply )
 	if type(id_or_ply) == "Player" or type(id_or_ply) == "Entity" then

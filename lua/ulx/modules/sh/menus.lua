@@ -1,5 +1,5 @@
 local L = ULib.ulx_lang
-local CATEGORY_NAME = L.T("cat_menu")
+local CATEGORY_NAME = "cat_menu"
 if ULib.fileExists( "lua/ulx/modules/cl/motdmenu.lua" ) or ulx.motdmenu_exists then
 	local function sendMotd( ply, showMotd )
 		if showMotd == "1" then

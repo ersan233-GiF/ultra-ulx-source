@@ -1,5 +1,5 @@
 local L = ULib.ulx_lang
-local CATEGORY_NAME = L.T("cat_vote")
+local CATEGORY_NAME = "cat_vote"
 if SERVER then ulx.convar( "voteEcho", "0", _, ULib.ACCESS_SUPERADMIN ) end
 if SERVER then
 	util.AddNetworkString( "ulx_vote" )
@@ -269,10 +269,10 @@ if SERVER then ulx.convar( "votekickMinvotes", "2", _, ULib.ACCESS_ADMIN ) end
 local function voteBanDone2( t, nick, steamid, time, ply, reason )
 	local shouldBan = false
 	if t.results[ 1 ] and t.results[ 1 ] > 0 then
-		ulx.fancyLogAdmin( ply, L.T("vote_voteban_approve_log"), nick, time, reason or "" )
+		ulx.fancyLogKeyed( ply, "vote_voteban_approve_log", nil, nick, time, reason or "" )
 		shouldBan = true
 	else
-		ulx.fancyLogAdmin( ply, L.T("vote_voteban_deny_log"), nick )
+		ulx.fancyLogKeyed( ply, "vote_voteban_deny_log", nil, nick )
 	end
 	if shouldBan then
 		ULib.addBan( steamid, time, reason, nick, ply )
@@ -322,9 +322,9 @@ function ulx.voteban( calling_ply, target_ply, minutes, reason )
 	end
 	ulx.doVote( msg, { L.T("vote_agree"), L.T("vote_reject") }, voteBanDone, _, _, _, target_ply:Nick(), target_ply:SteamID(), minutes, calling_ply, reason )
 	if reason and reason ~= "" then
-		ulx.fancyLogAdmin( calling_ply, L.T("vote_voteban_reason_log", minutes, target_ply, reason or "") )
+		ulx.fancyLogKeyed( calling_ply, "vote_voteban_reason_log", target_ply, minutes, reason or "" )
 	else
-		ulx.fancyLogAdmin( calling_ply, L.T("vote_voteban_log", minutes, target_ply) )
+		ulx.fancyLogKeyed( calling_ply, "vote_voteban_log", target_ply, minutes )
 	end
 end
 local voteban = ulx.command( CATEGORY_NAME, "ulx voteban", ulx.voteban, "!voteban" )

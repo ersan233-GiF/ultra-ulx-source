@@ -1,18 +1,19 @@
 local L = ULib.ulx_lang
-local CAT = L.T("cat_admin")
+local CAT = "cat_admin"
 if SERVER then
 	local db = ULib.getDatabase and ULib.getDatabase("ultra_ulx_admin")
 	if not db then
 		db = { _direct = true }
 		function db:query(q, cb)
-			local data, err = sql.Query(q)
+			local data = sql.Query(q)
+			local err = data == false and sql.LastError() or nil
 			if cb then cb(err, data) end
 		end
 	end
 	local function esc(v)
 		if v == nil then return "NULL" end
 		if type(v) == "number" then return tostring(v) end
-		return "'" .. sql.SQLStr(tostring(v)) .. "'"
+		return sql.SQLStr(tostring(v))
 	end
 	db:query("CREATE TABLE IF NOT EXISTS ultra_punishments (id INTEGER PRIMARY KEY AUTOINCREMENT, steamid TEXT NOT NULL, admin_steamid TEXT NOT NULL, type TEXT NOT NULL, reason TEXT, expiry INTEGER DEFAULT 0, created INTEGER NOT NULL, active INTEGER DEFAULT 1)")
 	db:query("CREATE INDEX IF NOT EXISTS idx_punishments_steamid ON ultra_punishments(steamid)")
@@ -48,7 +49,11 @@ if SERVER then
 				ULib.tsayColor(p, true, Color(255,100,100), "[Ultra ULX] " .. (minutes > 0 and L.T("admin_tmuted", minutes) or L.T("admin_tmuted_perm")))
 			end
 		end
-		ulx.fancyLogAdmin(calling_ply, "#A " .. (should_unmute and L.T("admin_unmute_done") or L.T("admin_mute_done")) .. L.T("admin_log_suffix"), target_plys)
+	if should_unmute then
+			ulx.fancyLogKeyed(calling_ply, "admin_unmute_log", target_plys)
+		else
+			ulx.fancyLogKeyed(calling_ply, "admin_mute_log", target_plys)
+		end
 	end
 	function ulx.timedGag(calling_ply, target_plys, duration, should_ungag)
 		cleanExpired()
@@ -65,7 +70,11 @@ if SERVER then
 				ULib.tsayColor(p, true, Color(255,100,100), "[Ultra ULX] " .. (minutes > 0 and L.T("admin_tgagged", minutes) or L.T("admin_tgagged_perm")))
 			end
 		end
-		ulx.fancyLogAdmin(calling_ply, "#A " .. (should_ungag and L.T("admin_ungag_done") or L.T("admin_gag_done")) .. L.T("admin_log_suffix"), target_plys)
+	if should_ungag then
+			ulx.fancyLogKeyed(calling_ply, "admin_ungag_log", target_plys)
+		else
+			ulx.fancyLogKeyed(calling_ply, "admin_gag_log", target_plys)
+		end
 	end
 	hook.Add("PlayerAuthed", "ULXRestorePunish", function(ply)
 		cleanExpired()
@@ -102,8 +111,11 @@ if SERVER then
 				ulx.timedMute(calling_ply, {target_ply}, 60, false)
 				ULib.tsayColor(_, true, Color(255,180,100), "[Ultra ULX] " .. L.T("admin_warn3", target_ply:Nick()))
 			end
-			local warn_lv_tbl = {L.T("warn_level_1"), L.T("warn_level_2"), L.T("warn_level_3")}
-			ulx.fancyLogAdmin(calling_ply, "#A " .. L.T("admin_warn_msg", warn_lv_tbl[lvl] or lvl, count, reason), {target_ply})
+			local warn_lv_tbl = L.T("admin_warn_lv")
+			if type(warn_lv_tbl) ~= "table" then
+				warn_lv_tbl = {"1", "2", "3"}
+			end
+			ulx.fancyLogKeyed(calling_ply, "admin_warn_full_log", target_ply, warn_lv_tbl[lvl] or lvl, count, reason)
 		end)
 	end
 	function ulx.unwarn(calling_ply, target_ply)
@@ -111,7 +123,7 @@ if SERVER then
 		db:query("UPDATE ultra_punishments SET active=0 WHERE id=(SELECT id FROM ultra_punishments WHERE steamid=" ..
 			esc(sid) .. " AND type='warn' AND active=1 ORDER BY created DESC LIMIT 1)", function(err)
 			if not err then
-				ulx.fancyLogAdmin(calling_ply, "#A " .. L.T("admin_unwarn_msg") .. " #T", {target_ply})
+				ulx.fancyLogKeyed(calling_ply, "admin_unwarn_full_log", target_ply)
 			end
 		end)
 	end
@@ -157,9 +169,7 @@ if SERVER then
 			end
 		end)
 	end
-	local origBanIP = ulx.banip
-	function ulx.banip(calling_ply, ip, minutes, reason)
-		if origBanIP then origBanIP(calling_ply, ip, minutes, reason) end
+	function ulx.recordBanIP(calling_ply, ip, minutes, reason)
 		local until_ts = (minutes or 0) > 0 and (now() + (minutes or 0) * 60) or 0
 		db:query("INSERT INTO ultra_punishments VALUES(NULL," .. esc(ip) .. "," .. esc(steamID(calling_ply)) ..
 			",'banip'," .. esc(reason or L.T("admin_banip_default")) .. "," .. until_ts .. "," .. now() .. ",1)")
@@ -169,7 +179,11 @@ if SERVER then
 		maintenanceMode = not should_disable
 		ULib.tsayColor(_, true, maintenanceMode and Color(255,180,60) or Color(100,255,100),
 			"[Ultra ULX] " .. (maintenanceMode and L.T("admin_maintenance_on") or L.T("admin_maintenance_off")))
-		ulx.fancyLogAdmin(calling_ply, "#A " .. (maintenanceMode and L.T("admin_maint_on_log") or L.T("admin_maint_off_log")) .. L.T("admin_maintenance_suffix"))
+	if maintenanceMode then
+			ulx.fancyLogKeyed(calling_ply, "admin_maint_on_full_log")
+		else
+			ulx.fancyLogKeyed(calling_ply, "admin_maint_off_full_log")
+		end
 	end
 	hook.Add("CheckPassword", "ULXMaintenance", function(steamid64, ip, svpw, clpw, name)
 		if not maintenanceMode then return end

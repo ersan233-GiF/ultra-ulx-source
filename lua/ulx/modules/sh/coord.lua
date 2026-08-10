@@ -1,5 +1,5 @@
 local L = ULib.ulx_lang
-local CAT = L.T("cat_utility")
+local CAT = "cat_utility"
 if SERVER then
 	util.AddNetworkString("ulx_coordhud")
 	util.AddNetworkString("ulx_coord_req")
@@ -64,10 +64,32 @@ if SERVER then
 			broadcast(p)
 		end
 	end
+	local function readValidatedTargets(admin, count)
+		local selectors = {}
+		local seen = {}
+		for _ = 1, count do
+			local p = player.GetBySteamID64(net.ReadString())
+			if IsValid(p) and not seen[p] then
+				local id = ULib.getUniqueIDForPlayer(p)
+				if id then
+					selectors[#selectors + 1] = "$" .. id
+					seen[p] = true
+				end
+			end
+		end
+		if #selectors == 0 then return {} end
+		local parser = ULib.cmds.PlayersArg()
+		local targets, err = parser:parseAndValidate(admin, table.concat(selectors, ","), { cmd = "ulx coord", type = ULib.cmds.PlayersArg })
+		if not targets then
+			ULib.tsayError(admin, err or L.T("cmd_cannot_target_any"), true)
+			return {}
+		end
+		return targets
+	end
 	net.Receive("ulx_coord_req", function(len, ply)
 		if not ply:query("ulx coord") then return end
-		local n = net.ReadUInt(8); local tg = {}
-		for _ = 1, n do local p = player.GetBySteamID64(net.ReadString()); if IsValid(p) then tg[#tg+1] = p end end
+		local n = net.ReadUInt(8)
+		local tg = readValidatedTargets(ply, n)
 		if #tg == 0 then return end
 		local a = net.ReadBool(); local m = net.ReadUInt(4); local ts = net.ReadString()
 		for _, p in ipairs(tg) do local d = getData(p); d.enabled = a; d.mode = m; d.targetSid = ts; broadcast(p) end
@@ -155,4 +177,4 @@ coordCmd:addParam{ type = ULib.cmds.StringArg, hint = "steamid", ULib.cmds.optio
 coordCmd:defaultAccess(ULib.ACCESS_ADMIN)
 coordCmd:help( L.T("help_coord") )
 coordCmd:setOpposite("ulx uncoord", {_, _, false}, "!uncoord")
-if not UltraULX_SilentReRegister then Msg( L.T("coord_loaded") .. "\n" ) end
+if not ulx._silentReReg then Msg( L.T("coord_loaded") .. "\n" ) end

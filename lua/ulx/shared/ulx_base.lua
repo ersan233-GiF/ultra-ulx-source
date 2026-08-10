@@ -45,11 +45,12 @@ function ulxCommand:getUsage( ply )
 	return str
 end
 ulx.cmdsByCategory = ulx.cmdsByCategory or {}
-function ulx.command( category, command, fn, say_cmd, hide_say, nospace, unsafe )
+function ulx.command( categoryKey, command, fn, say_cmd, hide_say, nospace, unsafe )
 	if type( say_cmd ) == "string" then say_cmd = { say_cmd } end
 	local obj = ulxCommand( command, fn, say_cmd, hide_say, nospace, unsafe )
 	obj:addParam{ type=ULib.cmds.CallingPlayerArg }
-	ulx.cmdsByCategory[ category ] = ulx.cmdsByCategory[ category ] or {}
+	local catDisplay = ULib.ulx_lang.T(categoryKey)
+	ulx.cmdsByCategory[ catDisplay ] = ulx.cmdsByCategory[ catDisplay ] or {}
 	for cat, cmds in pairs( ulx.cmdsByCategory ) do
 		for i=1, #cmds do
 			if cmds[i].cmd == command then
@@ -58,8 +59,9 @@ function ulx.command( category, command, fn, say_cmd, hide_say, nospace, unsafe 
 			end
 		end
 	end
-	table.insert( ulx.cmdsByCategory[ category ], obj )
-	obj.category = category
+	table.insert( ulx.cmdsByCategory[ catDisplay ], obj )
+	obj.category = catDisplay
+	obj.categoryKey = categoryKey
 	obj.say_cmd = say_cmd
 	obj.hide_say = hide_say
 	return obj
@@ -73,7 +75,7 @@ local function cc_ulx( ply, command, argv )
 		if cvar and not argv[ 2 ] then
 			ULib.console( ply, "\"ulx " .. argv[ 1 ] .. "\" = \"" .. GetConVarString( "ulx_" .. cvar.cvar ) .. "\"" )
 			if cvar.help and cvar.help ~= "" then
-				ULib.console( ply, cvar.help .. "\n  由 ULX 生成的 CVAR" )
+				ULib.console( ply, cvar.help .. "\n" .. ULib.ulx_lang.T("cmd_ulx_cvar_desc") )
 			else
 				ULib.console( ply, ULib.ulx_lang.T("cmd_ulx_cvar") )
 			end
@@ -93,7 +95,7 @@ end
 ULib.cmds.addCommand( "ulx", cc_ulx )
 function ulx.help( ply )
 	ULib.console( ply, ULib.ulx_lang.T("cmd_help_header") )
-	for category, cmds in pairs( ulx.cmdsByCategory ) do
+	for catDisplay, cmds in pairs( ulx.cmdsByCategory ) do
 		local lines = {}
 		for _, cmd in ipairs( cmds ) do
 			local tag = cmd.manual and cmd.access_tag or cmd.cmd
@@ -104,7 +106,9 @@ function ulx.help( ply )
 		end
 		if #lines > 0 then
 			table.sort( lines )
-			ULib.console( ply, "\n分类: " .. category )
+			local firstCmd = cmds[1]
+			local catLabel = (firstCmd and firstCmd.categoryKey and ULib.ulx_lang.T(firstCmd.categoryKey)) or catDisplay
+			ULib.console( ply, "\n" .. ULib.ulx_lang.T("cmd_category") .. catLabel )
 			for _, line in ipairs( lines ) do
 				ULib.console( ply, line )
 			end
@@ -112,10 +116,10 @@ function ulx.help( ply )
 	end
 	local totalCmds = 0
 	for _, cmds in pairs( ulx.cmdsByCategory ) do totalCmds = totalCmds + #cmds end
-	ULib.console( ply, "\n-帮助结束\nULX v" .. ULib.pluginVersionStr( "ULX" ) .. "  - 共 " .. totalCmds .. " 条命令\n" )
+	ULib.console( ply, "\n" .. ULib.ulx_lang.T("cmd_help_end", totalCmds) .. "\n" )
 end
-local help = ulx.command( "工具", "ulx help", ulx.help )
-help:help( "显示此帮助信息。" )
+local help = ulx.command( "cat_utility", "ulx help", ulx.help )
+help:help( ULib.ulx_lang.T("help_help") )
 help:defaultAccess( ULib.ACCESS_ALL )
 function ulx.dumpTable( t, indent, done )
 	done = done or {}

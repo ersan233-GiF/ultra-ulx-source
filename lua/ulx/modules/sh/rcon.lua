@@ -1,8 +1,8 @@
 local L = ULib.ulx_lang
-local CATEGORY_NAME = L.T("cat_rcon")
+local CATEGORY_NAME = "cat_rcon"
 function ulx.rcon( calling_ply, command )
 	ULib.consoleCommand( command .. "\n" )
-	ulx.fancyLogAdmin( calling_ply, true, "#A 执行了 RCON 命令: #s", command )
+	ulx.fancyLogKeyedSilent( calling_ply, "rcon_rcon_log", nil, command )
 end
 local rcon = ulx.command( CATEGORY_NAME, "ulx rcon", ulx.rcon, "!rcon", true, false, true )
 rcon:addParam{ type=ULib.cmds.StringArg, hint="server_cmd", ULib.cmds.takeRestOfLine }
@@ -35,7 +35,7 @@ function ulx.luaRun( calling_ply, command )
 			ULib.console( calling_ply, "结果: " .. tostring( result ):gsub( "%%", "%%%%" ) )
 		end
 	end
-		ulx.fancyLogAdmin( calling_ply, true, "#A 执行了 Lua: #s", command )
+		ulx.fancyLogKeyedSilent( calling_ply, "rcon_lua_log", nil, command )
 end
 local luarun = ulx.command( CATEGORY_NAME, "ulx luarun", ulx.luaRun, nil, false, false, true )
 luarun:addParam{ type=ULib.cmds.StringArg, hint="lua_code", ULib.cmds.takeRestOfLine }
@@ -48,7 +48,7 @@ function ulx.exec( calling_ply, config )
 		return
 	end
 	ULib.execFile( "cfg/" .. config )
-	ulx.fancyLogAdmin( calling_ply, "#A 执行了配置文件 #s", config )
+	ulx.fancyLogKeyed( calling_ply, "rcon_exec_log", nil, config )
 end
 local exec = ulx.command( CATEGORY_NAME, "ulx exec", ulx.exec, nil, false, false, true )
 exec:addParam{ type=ULib.cmds.StringArg, hint="filename" }

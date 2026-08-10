@@ -1,5 +1,5 @@
 local L = ULib.ulx_lang
-local CAT, CAT_T, CAT_C, CAT_M, CAT_A = L.T("cat_fun"), L.T("cat_utility"), L.T("cat_chat"), L.T("cat_movement"), L.T("cat_admin")
+local CAT, CAT_T, CAT_C, CAT_M, CAT_A = "cat_fun", "cat_utility", "cat_chat", "cat_movement", "cat_admin"
 if SERVER then
 	util.AddNetworkString("ulx_community_esp")
 	util.AddNetworkString("ulx_coord_display")
@@ -12,10 +12,10 @@ if SERVER then
 	util.AddNetworkString("ulx_community_stopsound")
 	util.AddNetworkString("ulx_community_url")
 	util.AddNetworkString("ulx_community_deafen")
-	util.AddNetworkString("ulx_community_silence")
 	util.AddNetworkString("ulx_community_rocket")
 	util.AddNetworkString("ulx_community_explode")
 	util.AddNetworkString("ulx_community_cleardecals")
+	util.AddNetworkString("ulx_community_profile")
 end
 if SERVER then
 	function ulx.launch(calling_ply, target_plys, power)
@@ -63,6 +63,9 @@ if SERVER then
 				boom:SetKeyValue("iMagnitude", "50")
 				boom:Fire("Explode", 0, 0)
 				ply:Kill()
+				net.Start("ulx_community_explode")
+				net.WriteEntity(ply)
+				net.Broadcast()
 			end
 		end
 		ulx.fancyLogKeyed(calling_ply, "comm_explode_log", target_plys)
@@ -249,7 +252,7 @@ if SERVER then
 			net.WriteString(weburl)
 			net.Send(ply)
 		end
-		ulx.fancyLogAdmin(calling_ply, string.format(L.T("comm_url_log"), weburl), target_plys)
+		ulx.fancyLogKeyed(calling_ply, "comm_url_log", target_plys, weburl)
 	end
 end
 local urlCmd = ulx.command(CAT_T, "ulx url", ulx.url, "!url")
@@ -318,24 +321,6 @@ local rsayCmd = ulx.command(CAT_C, "ulx rsay", ulx.rsay, {"§", "!rsay"}, true, 
 rsayCmd:addParam{type=ULib.cmds.StringArg, hint="message", ULib.cmds.takeRestOfLine}
 rsayCmd:defaultAccess(ULib.ACCESS_ADMIN)
 rsayCmd:help( L.T("comm_rsay_help") )
-if SERVER then
-	function ulx.silence(calling_ply, target_plys, should_unsilence)
-		for _, ply in ipairs(target_plys) do
-			ply:SetNWBool("ulx_silenced", not should_unsilence)
-		end
-		if should_unsilence then
-			ulx.fancyLogKeyed(calling_ply, "comm_silence_remove", target_plys)
-		else
-			ulx.fancyLogKeyed(calling_ply, "comm_silence_add", target_plys)
-		end
-	end
-end
-local silenceCmd = ulx.command(CAT_C, "ulx silence", ulx.silence, "!silence")
-silenceCmd:addParam{type=ULib.cmds.PlayersArg}
-silenceCmd:addParam{type=ULib.cmds.BoolArg, invisible=true}
-silenceCmd:defaultAccess(ULib.ACCESS_ADMIN)
-silenceCmd:help( L.T("comm_silence_help") )
-silenceCmd:setOpposite("ulx unsilence", {_, _, true}, "!unsilence")
 if SERVER then
 	function ulx.jumppower(calling_ply, target_plys, power)
 		power = math.Clamp(power, 0, 1000)
@@ -447,6 +432,9 @@ if SERVER then
 		minutes = minutes or 0
 		local name = "<" .. L.T("punish_type_banip") .. ">"
 		ULib.addBan(ip, minutes, reason, name, calling_ply)
+		if ulx.recordBanIP then
+			ulx.recordBanIP(calling_ply, ip, minutes, reason)
+		end
 		ulx.fancyLogKeyed(calling_ply, "comm_banip_log", ip)
 	end
 end
@@ -496,7 +484,7 @@ botCmd:addParam{type=ULib.cmds.BoolArg, invisible=true}
 botCmd:defaultAccess(ULib.ACCESS_SUPERADMIN)
 botCmd:help( L.T("comm_bot_help") )
 botCmd:setOpposite("ulx kickbots", {_, _, true}, "!kickbots")
-if SERVER then
+if SERVER and not ulx.warn and not ulx.unwarn then
 	ulx.warns = ulx.warns or {}
 	hook.Add("PlayerDisconnected", "ULXWarnCleanup", function(ply) ulx.warns[ply:SteamID()] = nil end)
 	function ulx.warn(calling_ply, target_ply, reason)
@@ -770,4 +758,4 @@ if CLIENT then
 		if talker:GetNWBool("ulx_silenced") then return false end
 	end)
 end
-if not UltraULX_SilentReRegister then Msg("[ULX] 社区扩展模块已加载 (30+ 命令)\n") end
+if not ulx._silentReReg then Msg("[ULX] Community extension loaded (30+ commands)\n") end

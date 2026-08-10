@@ -3,8 +3,14 @@
 	Holds some defines used on both client and server.
 ]]
 ULib = ULib or {}
-ULib.RELEASE = false  -- 开发模式
-ULib.VERSION = 2.72
+ULib.RELEASE = false  -- 开发模式: 启用参数校验和开发版更新检查
+ULib.VERSION = 2.72   -- 基准 ULib 版本
+ulx = ulx or {}
+ulx.VERSION = "2.98.50"   -- Ultra ULX 版本号
+ulx.VERSION_STR = "v" .. ulx.VERSION
+ulx.BUILD = "20260706"    -- 构建日期
+ulx.BASE_ULX = "3.81"     -- 基准 ULX 版本
+ulx.BASE_ULIB = "2.72"    -- 基准 ULib 版本
 ULib.AUTOMATIC_UPDATE_CHECKS = true
 ULib.ACCESS_ALL = "user"
 ULib.ACCESS_OPERATOR = "operator"
@@ -325,7 +331,7 @@ if SERVER then
 	util.AddNetworkString( "ulib_repWriteCvarBatch_Complete" )
 	util.AddNetworkString( "ulib_repChangeCvar" )
 end
-ulx.version = 3.81
+ulx.version = tonumber( ulx.BASE_ULX ) or 3.81
 ulx.release = false
 ulx.ID_ORIGINAL = 1
 ulx.ID_PLAYER_HELP = 2

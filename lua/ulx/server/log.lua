@@ -432,7 +432,13 @@ function ulx.fancyLogAdmin( calling_ply, format, ... )
 			use_self_suffix = true
 		else
 			insertToAll( playerStrs, misc_color )
-			insertToAll( playerStrs, string.format( "%" .. tag, arg ) )
+			-- Use %g for i/d specifiers to support decimal precision (e.g. scale 0.5, gravity 0.8)
+			-- %g auto-formats: integers stay clean (5 → "5"), floats get decimals (0.5 → "0.5")
+			local format_tag = tag
+			if specifier == "i" or specifier == "d" then
+				format_tag = tag:sub(1, -2) .. "g"
+			end
+			insertToAll( playerStrs, string.format( "%" .. format_tag, arg ) )
 		end
 		if postfix and postfix ~= "" then
 			insertToAll( playerStrs, default_color )
@@ -486,12 +492,99 @@ function ulx.keyedLog(key, ...)
 	L.keyedBroadcast(key, ...)
 end
 
--- 混合日志: 服务端彩色渲染 + 客户端独立语言
+-- 混合日志: 服务端日志 + 客户端独立语言 (公开广播)
 -- 用法: ulx.fancyLogKeyed(calling_ply, "comm_speed_log", target_plys, w, r)
+-- 所有玩家都能看到, 每个玩家用自己的语言渲染
 function ulx.fancyLogKeyed(calling_ply, key, targets, ...)
+	ulx._fancyLogKeyedInternal(calling_ply, false, key, targets, ...)
+end
+
+-- 混合日志: 服务端日志 + 客户端独立语言 (私有/隐藏广播)
+-- 用法: ulx.fancyLogKeyedSilent(calling_ply, "rcon_rcon_log", nil, command)
+-- 仅 calling_ply 和有 hiddenechoAccess 权限的管理员可见
+function ulx.fancyLogKeyedSilent(calling_ply, key, targets, ...)
+	ulx._fancyLogKeyedInternal(calling_ply, true, key, targets, ...)
+end
+
+-- 辅助: 从 targets 提取名字字符串 (文件级, 供 _fancyLogKeyedInternal 复用)
+local function getTargetStr(t)
+	if not t then return "" end
+	local names = {}
+	if type(t) == "table" then
+		for _, p in ipairs(t) do if IsValid(p) then table.insert(names, p:Nick()) end end
+	elseif IsValid(t) then table.insert(names, t:Nick()) end
+	return table.concat(names, ", ")
+end
+
+-- 内部实现 (重构: 模板解析一次, 服务端日志+客户端广播共用)
+function ulx._fancyLogKeyedInternal(calling_ply, hide_echo, key, targets, ...)
 	local L = ULib.ulx_lang
-	-- 服务端: 保留完整的 fancyLogAdmin 彩色渲染
-	ulx.fancyLogAdmin(calling_ply, L.T(key), targets, ...)
-	-- 客户端: 发送键+值, 每个玩家用自己的语言渲染
-	L.keyedBroadcast(key, ...)
+	local extra = { ... }
+
+	-- === 确定消息受众 ===
+	local recipients = {}
+	if logEcho:GetInt() == 0 then
+		recipients = {}
+	elseif hide_echo then
+		for _, p in ipairs(player.GetAll()) do
+			if p == calling_ply or ULib.ucl.query(p, hiddenechoAccess) then
+				table.insert(recipients, p)
+			end
+		end
+	else
+		recipients = player.GetAll()
+	end
+
+	-- === 一次解析模板: 构建参数类型列表 ===
+	local template = L.T(key)
+	local admin_name = IsValid(calling_ply) and calling_ply:Nick() or "Console"
+	local target_str = getTargetStr(targets)
+	local spec_list = {} -- {type="A"|"T"|"V", value=nil|str}
+	local ei = 1
+	for spec in template:gmatch("#([%.%d]*[%a])") do
+		local st = spec:sub(-1, -1)
+		if st == "A" then
+			table.insert(spec_list, {type="A", value=admin_name})
+		elseif st == "T" or st == "P" then
+			table.insert(spec_list, {type="T", value=target_str})
+		else
+			local val = ei <= #extra and tostring(extra[ei]) or ""
+			ei = ei + 1
+			table.insert(spec_list, {type="V", value=val})
+		end
+	end
+
+	-- 开发期参数校验: 检测模板标记数与实参数是否匹配 (仅在 ULib.RELEASE=false 时告警)
+	if not ULib.RELEASE and #extra ~= (ei - 1) then
+		local spec_count = 0
+		for _, s in ipairs(spec_list) do
+			if s.type == "V" then spec_count = spec_count + 1 end
+		end
+		if #extra ~= spec_count then
+			ErrorNoHalt(string.format("[ULX] fancyLogKeyed arg mismatch: key=%s templateValues=%d passedArgs=%d\n",
+				key, spec_count, #extra))
+		end
+	end
+
+	-- === 服务端日志 ===
+	local ei2 = 1
+	local log_msg = template:gsub("#[%.%d]*[aAdDiIgGsS]", function(spec)
+		local st = spec:sub(-1, -1)
+		if st == "A" then return admin_name
+		elseif st == "T" or st == "P" then return target_str
+		elseif ei2 <= #extra then ei2 = ei2 + 1; return tostring(extra[ei2 - 1])
+		else return spec end
+	end)
+	if hide_echo then log_msg = "(SILENT) " .. log_msg end
+	if logFile:GetBool() then ulx.logString("[ULX] " .. log_msg, true) end
+	if game.IsDedicated() then Msg("[ULX] " .. log_msg .. "\n") end
+
+	-- === 客户端广播 ===
+	if #recipients > 0 then
+		local client_args = {}
+		for _, s in ipairs(spec_list) do
+			table.insert(client_args, s.value)
+		end
+		L.keyedBroadcastFiltered(key, recipients, unpack(client_args))
+	end
 end

@@ -1,5 +1,5 @@
 local L = ULib.ulx_lang
-local CATEGORY_NAME = L.T("cat_utility")
+local CATEGORY_NAME = "cat_utility"
 if SERVER then
 	function ulx.cleanup( calling_ply )
 		game.CleanUpMap( false, { "player", "prop_vehicle*" } )
@@ -189,7 +189,7 @@ gravityCmd:addParam{ type=ULib.cmds.PlayersArg }
 gravityCmd:addParam{ type=ULib.cmds.NumArg, min=0, max=6, default=1, hint="gravity" }
 gravityCmd:defaultAccess( ULib.ACCESS_ADMIN )
 gravityCmd:help( L.T("help_gravity") )
-if not UltraULX_SilentReRegister then Msg( L.T("ext_loaded") .. "\n" ) end
+if not ulx._silentReReg then Msg( L.T("ext_loaded") .. "\n" ) end
 if CLIENT then
 	ulx_playerscale = ulx_playerscale or 1
 	net.Receive( "ulx_scale_sync", function()

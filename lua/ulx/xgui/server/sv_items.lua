@@ -1,4 +1,7 @@
 local plySpawned = {}
+
+local L = ULib.ulx_lang
+
 local function startSpawnBatch( ply )
 	if not IsValid( ply ) then return end
 	plySpawned[ply] = plySpawned[ply] or { batches = {}, all = {} }
@@ -67,7 +70,7 @@ local function buildItemAccess()
 	for _, cat in ipairs(ulx.itemOrder) do
 		for _, it in ipairs(ulx.itemRegistry[cat] or {}) do
 			local a = it.a or it.access
-			if a and it.class then
+			if a and a ~= "" and it.class then
 				acc[it.class] = a
 			end
 		end
@@ -87,7 +90,7 @@ function ulx.getAvailableItems( ply )
 		local filtered = {}
 		for _, it in ipairs(items) do
 			local required = access[it.class]
-			if not required or ply:query(required) then
+			if not required or required == "" or ply:query(required) then
 				table.insert(filtered, it)
 			end
 		end
@@ -96,17 +99,78 @@ function ulx.getAvailableItems( ply )
 	return items
 end
 
-local function checkItemAccess( ply, classname )
-	local acc = buildItemAccess()
-	local required = acc[classname]
-	if required and not ply:query(required) then
-		ULib.tsayError( ply, "你没有使用该管理道具的权限。", true )
+local function denyItemAccess( ply )
+	if IsValid( ply ) then
+		ULib.tsayError( ply, L.T("items_no_permission"), true )
+	end
+end
+
+local function getRegisteredItem( classname, vkey )
+	if not classname or classname == "" then return nil end
+	local wantedKey = vkey or ""
+	local function matches( it )
+		if not it then return false end
+		local class = it.class or it.c
+		local key = it.k or it.vkey or ""
+		if class ~= classname then return false end
+		if wantedKey ~= "" and key ~= wantedKey then return false end
+		return true
+	end
+	local direct = ulx.getItemDef and ulx.getItemDef( classname )
+	if matches( direct ) then return direct end
+	for _, cat in ipairs( ulx.itemOrder or {} ) do
+		for _, it in ipairs( ulx.itemRegistry[cat] or {} ) do
+			if matches( it ) then return it end
+		end
+	end
+	return nil
+end
+
+local function checkItemAccess( ply, classname, vkey )
+	local item = getRegisteredItem( classname, vkey )
+	if not item then
+		denyItemAccess( ply )
 		return false
 	end
-	return true
+	local required = item.a or item.access
+	if required and required ~= "" and not ply:query(required) then
+		denyItemAccess( ply )
+		return false
+	end
+	return true, item
+end
+
+local function readValidatedTargets( admin, count, accessName )
+	local selectors = {}
+	local seen = {}
+	for i = 1, count do
+		local sid64 = net.ReadString()
+		local p = player.GetBySteamID64( sid64 )
+		if IsValid( p ) and not seen[p] then
+			local id = ULib.getUniqueIDForPlayer( p )
+			if id then
+				selectors[#selectors + 1] = "$" .. id
+				seen[p] = true
+			end
+		end
+	end
+	if #selectors == 0 then return {} end
+	local parser = ULib.cmds.PlayersArg()
+	local targets, err = parser:parseAndValidate( admin, table.concat( selectors, "," ), { cmd = accessName, type = ULib.cmds.PlayersArg } )
+	if not targets then
+		ULib.tsayError( admin, err or L.T("cmd_cannot_target_any"), true )
+		return {}
+	end
+	return targets
 end
 function ulx.giveItem( calling_ply, target_plys, classname, quantity, secAmmo )
-	if not checkItemAccess( calling_ply, classname ) then return {} end
+	local ok, item = checkItemAccess( calling_ply, classname )
+	if not ok then return {} end
+	local itemType = tonumber( item.t or item.type or 1 ) or 1
+	if itemType == 5 or itemType == 6 then
+		denyItemAccess( calling_ply )
+		return {}
+	end
 	quantity = math.Clamp( quantity or 0, 0, 9999 )
 	secAmmo = math.Clamp( secAmmo or 0, 0, 9999 )
 	local affected = {}
@@ -206,38 +270,30 @@ function ulx.getPlayerInventory( ply )
 end
 if SERVER then
 	net.Receive( "ulx_items_give", function( len, ply )
-		if not ply:query( "xgui_manageitems" ) then ULib.tsayError(ply, "你没有使用道具管理的权限。", true); return end
+		if not ply:query( "xgui_manageitems" ) then ULib.tsayError(ply, L.T("items_no_permission"), true); return end
 		local count = net.ReadUInt( 8 )
-		local targets = {}
-		for i = 1, count do
-			local sid64 = net.ReadString()
-			local p = player.GetBySteamID64( sid64 )
-			if IsValid( p ) then table.insert( targets, p ) end
-		end
+		local targets = readValidatedTargets( ply, count, "xgui_manageitems" )
+		if #targets == 0 then return end
 		local classname = net.ReadString()
 		local quantity = net.ReadUInt( 16 )
 		local secAmmo = net.ReadUInt( 16 )
 		local result = ulx.giveItem( ply, targets, classname, quantity, secAmmo )
 		if #result > 0 then
-			ulx.fancyLogAdmin( ply, "#A 给予 " .. #result .. " 名玩家 " .. classname .. " x" .. quantity )
+			ulx.fancyLogKeyed( ply, "items_give_log", nil, #result, classname, quantity )
 		end
 	end )
 	net.Receive( "ulx_items_ammo", function( len, ply )
-		if not ply:query( "xgui_manageitems" ) then ULib.tsayError(ply, "你没有使用道具管理的权限。", true); return end
+		if not ply:query( "xgui_manageitems" ) then ULib.tsayError(ply, L.T("items_no_permission"), true); return end
 		local count = net.ReadUInt( 8 )
-		local targets = {}
-		for i = 1, count do
-			local sid64 = net.ReadString()
-			local p = player.GetBySteamID64( sid64 )
-			if IsValid( p ) then table.insert( targets, p ) end
-		end
+		local targets = readValidatedTargets( ply, count, "xgui_manageitems" )
+		if #targets == 0 then return end
 		local ammoType = net.ReadString()
 		local amount = net.ReadUInt( 16 )
 		local result = ulx.giveAmmo( ply, targets, ammoType, amount )
 		if ammoType == "" then
-			ulx.fancyLogAdmin( ply, "#A 补充了 #i 名玩家的全部弹药", #result )
+			ulx.fancyLogKeyed( ply, "items_ammo_all_log", nil, #result )
 		else
-			ulx.fancyLogAdmin( ply, "#A 给予 #i 名玩家 " .. ammoType .. " 弹药 x" .. amount, #result )
+			ulx.fancyLogKeyed( ply, "items_ammo_log", nil, #result, ammoType, amount )
 		end
 	end )
 	local function smartGroundSpawn( entClass, owner, quantity, centerHit, ang, vdata, mdl )
@@ -456,24 +512,35 @@ if SERVER then
 		return placed, #placed, quality
 	end
 	net.Receive( "ulx_items_spawn", function( len, ply )
-		if not ply:query( "xgui_manageitems" ) then ULib.tsayError(ply, "你没有使用道具管理的权限。", true); return end
-		startSpawnBatch( ply )
+		if not ply:query( "xgui_manageitems" ) then ULib.tsayError(ply, L.T("items_no_permission"), true); return end
 		local count = net.ReadUInt( 8 )
-		local targets = {}
-		for i = 1, count do
-			local sid64 = net.ReadString()
-			local p = player.GetBySteamID64( sid64 )
-			if IsValid( p ) then table.insert( targets, p ) end
-		end
+		local targets = readValidatedTargets( ply, count, "xgui_manageitems" )
+		if #targets == 0 then return end
 		local classname = net.ReadString()
 		local quantity = net.ReadUInt( 16 )
 		local vkey = net.ReadString()
 		quantity = math.Clamp( quantity, 1, 10 )
-		if not checkItemAccess( ply, classname ) then return end
+		local ok, item = checkItemAccess( ply, classname, vkey )
+		if not ok then return end
+		local itemType = tonumber( item.t or item.type or 1 ) or 1
+		if itemType == 1 then
+			denyItemAccess( ply )
+			return
+		end
+		local registeredVKey = item.k or item.vkey or ""
+		if registeredVKey ~= "" and vkey == "" then
+			denyItemAccess( ply )
+			return
+		end
 		local vdata = nil
 		if vkey ~= "" then
 			vdata = list.Get( "Vehicles" )[vkey]
+			if not vdata then
+				denyItemAccess( ply )
+				return
+			end
 		end
+		startSpawnBatch( ply )
 		local spawned = 0
 		local wallMounts = {
 			["item_healthcharger"] = true,
@@ -613,16 +680,17 @@ if SERVER then
 			end
 		end
 		if spawned > 0 then
-			ulx.fancyLogAdmin( ply, string.format( ULib.ulx_lang.T("log_spawn"), classname, spawned, #targets ) )
+			ulx.fancyLogKeyed( ply, "log_spawn_item", nil, classname, spawned )
 		else
 			ULib.tsayError( ply, string.format( ULib.ulx_lang.T("items_spawn_fail"), classname ), true )
 		end
 	end )
 	net.Receive( "ulx_items_inventory", function( len, ply )
-		if not ply:query( "xgui_manageitems" ) then ULib.tsayError(ply, "你没有使用道具管理的权限。", true); return end
-		local sid64 = net.ReadString()
-		local target = player.GetBySteamID64( sid64 )
+		if not ply:query( "xgui_manageitems" ) then ULib.tsayError(ply, L.T("items_no_permission"), true); return end
+		local targets = readValidatedTargets( ply, 1, "xgui_manageitems" )
+		local target = targets[1]
 		if not IsValid( target ) then return end
+		local sid64 = target:SteamID64()
 		local inventory = ulx.getPlayerInventory( target )
 		net.Start( "ulx_items_inventory" )
 		net.WriteString( sid64 )

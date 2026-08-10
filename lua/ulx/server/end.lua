@@ -11,7 +11,19 @@ local function processLineConfig( path, noMount, clearFn, addFn, useStripQuotes 
 	end
 end
 local function doMainCfg( path, noMount )
-	ULib.execStringULib( ULib.stripComments( ULib.fileRead( path, noMount ), ";" ), true )
+	local content = ULib.fileRead( path, noMount )
+	if not content then return end
+
+	local filtered = {}
+	for line in ( content .. "\n" ):gmatch( "([^\n]*)\n" ) do
+		local cmd = ( line:match( "^(.-)%s*;" ) or line ):lower()
+		local isObsolete = cmd:match( "^%s*ulx%s+discord%s+" ) or cmd:match( "^%s*ulx%s+language%s+" )
+		if not isObsolete then
+			table.insert( filtered, line )
+		end
+	end
+
+	ULib.execStringULib( ULib.stripComments( table.concat( filtered, "\n" ), ";" ), true )
 end
 local function doDownloadCfg( path, noMount )
 	if not ulx.addForcedDownload then return end

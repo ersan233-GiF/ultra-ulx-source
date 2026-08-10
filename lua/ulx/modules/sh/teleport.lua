@@ -1,5 +1,5 @@
 local L = ULib.ulx_lang
-local CATEGORY_NAME = L.T("cat_teleport")
+local CATEGORY_NAME = "cat_teleport"
 local function spiralGrid(rings)
 	local grid = {}
 	local col, row
@@ -315,7 +315,7 @@ function ulx.retrn( calling_ply, target_ply )
 	target_ply.ulx_prevpos = nil
 	target_ply.ulx_prevang = nil
 	target_ply:SetLocalVelocity( Vector( 0, 0, 0 ) )
-	ulx.fancyLogAdmin( calling_ply, L.T and L.T("tele_retrn_log") or "#A 将 #T 送回原位", target_ply )
+	ulx.fancyLogKeyed( calling_ply, "tele_retrn_log", target_ply )
 end
 local retrn = ulx.command( CATEGORY_NAME, "ulx retrn", ulx.retrn, "!return" )
 retrn.opposite = nil

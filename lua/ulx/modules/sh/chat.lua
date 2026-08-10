@@ -1,5 +1,5 @@
 local L = ULib.ulx_lang
-local CATEGORY_NAME = L.T("cat_chat")
+local CATEGORY_NAME = "cat_chat"
 function ulx.psay( calling_ply, target_ply, message )
 	if calling_ply:GetNWBool( "ulx_muted", false ) then
 		ULib.tsayError( calling_ply, L.T("chat_psay_self"), true )

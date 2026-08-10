@@ -1,5 +1,5 @@
 local L = ULib.ulx_lang
-local CAT = L.T("cat_movement")
+local CAT = "cat_movement"
 if SERVER then
 	util.AddNetworkString("ulx_crouchjump")
 	local cjData = {}
@@ -90,14 +90,32 @@ if SERVER then
 		sendSettings(target_plys, {active=false, multiplier=1.0, unlock=false, crouchspeed=1.0})
 		ulx.fancyLogKeyed(calling_ply, "cj_disable_log", target_plys)
 	end
+	local function readValidatedTargets(admin, count)
+		local selectors = {}
+		local seen = {}
+		for _ = 1, count do
+			local p = player.GetBySteamID64(net.ReadString())
+			if IsValid(p) and not seen[p] then
+				local id = ULib.getUniqueIDForPlayer(p)
+				if id then
+					selectors[#selectors + 1] = "$" .. id
+					seen[p] = true
+				end
+			end
+		end
+		if #selectors == 0 then return {} end
+		local parser = ULib.cmds.PlayersArg()
+		local targets, err = parser:parseAndValidate(admin, table.concat(selectors, ","), { cmd = "ulx crouchjump", type = ULib.cmds.PlayersArg })
+		if not targets then
+			ULib.tsayError(admin, err or L.T("cmd_cannot_target_any"), true)
+			return {}
+		end
+		return targets
+	end
 	net.Receive("ulx_crouchjump", function(len, ply)
 		if not ply:query("ulx crouchjump") then return end
 		local count = net.ReadUInt(8)
-		local targets = {}
-		for _ = 1, count do
-			local p = player.GetBySteamID64(net.ReadString())
-			if IsValid(p) then table.insert(targets, p) end
-		end
+		local targets = readValidatedTargets(ply, count)
 		if #targets == 0 then return end
 		local active      = net.ReadBool()
 		local multiplier  = net.ReadFloat()
@@ -112,9 +130,9 @@ if SERVER then
 		end
 		sendSettings(targets, getData(targets[1]))
 		if active then
-			ulx.fancyLogAdmin(ply, L.T("cj_apply_log"), targets)
+			ulx.fancyLogKeyed(ply, "cj_apply_log", targets)
 		else
-			ulx.fancyLogAdmin(ply, L.T("cj_disable_log"), targets)
+			ulx.fancyLogKeyed(ply, "cj_disable_log", targets)
 		end
 	end)
 	hook.Add("PlayerDisconnected", "ULXCrouchJumpCleanup", function(ply)
@@ -125,7 +143,11 @@ if SERVER then
 else
 	net.Receive("ulx_crouchjump", function()
 		local count = net.ReadUInt(8)
-		for _ = 1, count do net.ReadString(); net.ReadBool(); net.ReadFloat(); net.ReadBool(); net.ReadFloat() end
+		for _ = 1, count do net.ReadString() end
+		net.ReadBool()
+		net.ReadFloat()
+		net.ReadBool()
+		net.ReadFloat()
 	end)
 end
 local cjCmd = ulx.command(CAT, "ulx crouchjump", ulx.crouchjump, "!crouchjump")

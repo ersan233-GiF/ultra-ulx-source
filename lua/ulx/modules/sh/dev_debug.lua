@@ -8,13 +8,20 @@
 	  - 快速诊断命令
 	使用: 控制台输入 ulx_devhelp 查看帮助
 ]]
+local devCvar = GetConVar("developer")
+local isDev = devCvar and devCvar:GetInt() > 0
+if SERVER then
+	ulx.DEV = isDev
+end
+if not isDev then return end
+
 local CAT = "开发"
 local L = ULib.ulx_lang
 if SERVER then
 	-- ============================================
 	-- 开发环境检测
 	-- ============================================
-	ulx.DEV = GetConVar("developer"):GetInt() > 0
+	ulx.DEV = true
 
 	-- ============================================
 	-- 模块热重载 (不重启服务器)

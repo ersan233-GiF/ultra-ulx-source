@@ -7,7 +7,9 @@ file.CreateDir("ulib")
 file.CreateDir("ultra_ulx")
 include("ulx/shared/ulx4_ext.lua")
 include("ulx/shared/defines.lua")
-Msg("// ======================================== //\n// Ultra ULX v" .. string.format("%.2f", ulx.version) .. " 启动中... (" .. os.date("%H:%M:%S") .. ") //\n// ======================================== //\n")
+Msg("// ======================================== //\n// Ultra ULX v" .. ulx.VERSION .. " 启动中... (基于 ULX v" .. (ulx.BASE_ULX or "3.81") .. " + ULib v" .. string.format("%.2f", ULib.VERSION) .. ") (" .. os.date("%H:%M:%S") .. ") //\n// ======================================== //\n")
+-- 版本 ConVar (只读, 用于外部检测)
+if SERVER then CreateConVar("ulx_version", ulx.VERSION, {FCVAR_SERVER_CAN_EXECUTE, FCVAR_SPONLY, FCVAR_NOTIFY}, "Ultra ULX 版本号") end
 include("ulx/shared/misc.lua")
 include("ulx/shared/util.lua")
 include("ulx/shared/hook.lua")
@@ -46,13 +48,19 @@ local function safeInclude(dir, file)
 	local ok, err = pcall(include, "ulx/modules/" .. dir .. "/" .. file)
 	if not ok then ErrorNoHalt("[ULX] Module load failed: " .. file .. " - " .. tostring(err) .. "\n") end
 end
+local disabledModules = {
+	["sh/bhop.lua"] = true,
+}
+local function moduleEnabled( dir, file )
+	return not disabledModules[ dir .. "/" .. file ]
+end
 local sv_modules = file.Find("ulx/modules/sv/*.lua", "LUA")
 local sh_modules = file.Find("ulx/modules/sh/*.lua", "LUA")
 local cl_modules = file.Find("ulx/modules/cl/*.lua", "LUA")
-for _, f in ipairs(sv_modules) do safeInclude("sv", f) end
-for _, f in ipairs(sh_modules) do safeInclude("sh", f) end
+for _, f in ipairs(sv_modules) do if moduleEnabled("sv", f) then safeInclude("sv", f) end end
+for _, f in ipairs(sh_modules) do if moduleEnabled("sh", f) then safeInclude("sh", f) end end
 include("ulx/server/end.lua")
-Msg("// Ultra ULX v" .. string.format("%.2f", ulx.version) .. " " .. ULib.ulx_lang.T("init_ready") .. " (" .. os.date("%H:%M:%S") .. ") //\n")
+Msg("// Ultra ULX v" .. ulx.VERSION .. " " .. ULib.ulx_lang.T("init_ready") .. " | ULX v" .. (ulx.BASE_ULX or "3.81") .. " | ULib v" .. string.format("%.2f", ULib.VERSION) .. " | by Team Ulysses & ersan233-GiF (" .. os.date("%H:%M:%S") .. ") //\n")
 AddCSLuaFile("ulx/cl_init.lua")
 local sharedClientFiles = {
 	"ulx/shared/defines.lua", "ulx/shared/misc.lua", "ulx/shared/util.lua",
@@ -65,7 +73,7 @@ for _, f in ipairs(sharedClientFiles) do AddCSLuaFile(f) end
 local cl_client = file.Find("ulx/client/*.lua", "LUA")
 for _, f in ipairs(cl_client) do AddCSLuaFile("ulx/client/" .. f) end
 for _, f in ipairs(cl_modules)  do AddCSLuaFile("ulx/modules/cl/" .. f) end
-for _, f in ipairs(sh_modules)  do AddCSLuaFile("ulx/modules/sh/" .. f) end
+for _, f in ipairs(sh_modules)  do if moduleEnabled("sh", f) then AddCSLuaFile("ulx/modules/sh/" .. f) end end
 AddCSLuaFile( "ulx/items/init.lua" )
 for _, f in ipairs( ulx.ITEM_FILES ) do
 	AddCSLuaFile( "ulx/items/" .. f )

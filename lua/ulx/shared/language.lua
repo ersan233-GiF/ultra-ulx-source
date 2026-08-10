@@ -20,7 +20,27 @@ function L.T( key, ... )
 	end
 	if str == nil then str = key end -- 终极回退: 显示键名本身
 	if ... then
-		local ok, result = pcall( string.format, str, ... )
+		-- Convert ULX format specifiers (#i, #s, #A, #T) to Lua format (%g, %s)
+		-- so string.format can process them for per-player client-side rendering
+		local lua_str = str
+			:gsub( "#([%.%d]*)f", "%%%1f" ) -- #.1f, #.2f → %.1f, %.2f (precision float)
+			:gsub( "#[%.%d]*i", "%%g" )   -- #i, #.2i → %g (decimal-safe)
+			:gsub( "#[%.%d]*d", "%%g" )   -- #d → %g
+			:gsub( "#s", "%%s" )          -- #s → %s
+			:gsub( "#[%.%d]*g", "%%g" )   -- #g → %g
+			:gsub( "#A", "%%s" )          -- #A → %s (no player obj on client)
+			:gsub( "#T", "%%s" )          -- #T → %s
+			:gsub( "#P", "%%s" )          -- #P → %s
+		-- Build args with generic names for player refs (client can't resolve players)
+		local n = select( "#", ... )
+		local clean_args = { ... }
+		-- Replace nil args (from #A/#T that weren't passed to keyedBroadcast) with generic terms
+		for i = 1, n do
+			if clean_args[i] == nil then
+				clean_args[i] = ""  -- empty string for missing player refs
+			end
+		end
+		local ok, result = pcall( string.format, lua_str, unpack( clean_args, 1, n ) )
 		if ok then str = result end
 	end
 	return str
@@ -63,7 +83,7 @@ if CLIENT then
 		file.Write( "ultra_ulx/language.txt", lang )
 		if xgui and xgui.settings then
 			xgui.settings.language = lang
-			xgui.saveClientSettings()
+			if xgui.saveClientSettings then xgui.saveClientSettings() end
 		end
 	end
 	function L.loadCachedLang()
@@ -112,12 +132,33 @@ end
 -- 服务端: 发送本地化消息(只传键, 不预翻译)
 if SERVER then
 	util.AddNetworkString("ulx_localized_msg")
+
+	-- 语言热重载 (开发用)
+	concommand.Add("ulx_reload_lang", function(ply, _, args)
+		if not IsValid(ply) or ply:IsSuperAdmin() then
+			local lang = args[1] or L.current
+			L.load(lang)
+			ULib.tsayColor(ply, true, ULib.COLOR_SUCCESS, "[ULX] Language '" .. lang .. "' reloaded (" .. (L.data and table.Count(L.data) or 0) .. " keys)")
+			Msg("[ULX] Language '" .. lang .. "' reloaded (" .. (L.data and table.Count(L.data) or 0) .. " keys)\n")
+		end
+	end)
+
 	function L.keyedBroadcast(key, ...)
 		local params = {...}
 		net.Start("ulx_localized_msg")
 		net.WriteString(key)
 		net.WriteTable(params)
 		net.Broadcast()
+	end
+	-- 受限广播: 只发给指定玩家列表 (用于私有/隐藏回显)
+	function L.keyedBroadcastFiltered(key, recipients, ...)
+		local params = {...}
+		net.Start("ulx_localized_msg")
+		net.WriteString(key)
+		net.WriteTable(params)
+		if recipients and #recipients > 0 then
+			net.Send(recipients)
+		end
 	end
 	function L.keyedTsay(ply, key, ...)
 		local params = {...}

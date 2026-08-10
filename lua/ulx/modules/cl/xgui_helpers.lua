@@ -138,11 +138,11 @@ function xgui.load_helpers()
 		function xgui.chunkbox:Progress( datatype )
 			self.value = self.value + 1
 			self:SetFraction( self.value / self.max )
-			self.Label:SetText( "Getting data: " .. datatype .. " - " .. string.format("%.2f", (self.value / self.max) * 100) .. "%" )
+			self.Label:SetText( ULib.ulx_lang.T( "xgui_getting_data", datatype, ( self.value / self.max ) * 100 ) )
 			if self.value == self.max then
 				xgui.dataInitialized = true
 				xgui.expectingdata = nil
-				self.Label:SetText( "Waiting for clientside processing..." )
+				self.Label:SetText( ULib.ulx_lang.T( "xgui_waiting_client_processing" ) )
 				xgui.queueFunctionCall( xgui.chunkbox.SetVisible, "chunkbox", xgui.chunkbox, false )
 				RunConsoleCommand( "_xgui", "dataComplete" )
 			end

@@ -69,10 +69,17 @@ function ulx.autoDiscoverItems()
 		#sentItems .. " SENTs\n")
 end
 
--- 在客户端 include 时立即扫描
-if CLIENT then
+local function runAutoDiscover()
 	local ok, err = pcall(ulx.autoDiscoverItems)
 	if not ok then
 		Msg("[ULX] 道具自动发现跳过: " .. tostring(err) .. "\n")
 	end
+end
+
+-- 客户端用于 XGUI 展示；服务端用于权限校验和实际生成/给予白名单。
+if CLIENT then
+	runAutoDiscover()
+elseif SERVER then
+	runAutoDiscover()
+	hook.Add("InitPostEntity", "ULXAutoDiscoverItems", runAutoDiscover)
 end

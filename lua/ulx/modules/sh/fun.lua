@@ -1,5 +1,5 @@
 local L = ULib.ulx_lang
-local CATEGORY_NAME = L.T("cat_fun")
+local CATEGORY_NAME = "cat_fun"
 function ulx.slap( calling_ply, target_plys, dmg )
 	local affected_plys = {}
 	for i=1, #target_plys do
@@ -928,7 +928,7 @@ function ulx.maul( calling_ply, target_plys )
 		if ulx.getExclusive( v, calling_ply ) then
 			ULib.tsayError( calling_ply, ulx.getExclusive( v, calling_ply ), true )
 		elseif not v:Alive() then
-			ULib.tsayError( calling_ply, v:Nick() .. " 已死亡!", true )
+			ULib.tsayError( calling_ply, v:Nick() .. " " .. L.T("fun_already_dead") .. "!", true )
 		else
 			local pos = {}
 			local testent = newZombie( Vector( 0, 0, 0 ), Angle( 0, 0, 0 ), v, true )

@@ -1,5 +1,5 @@
 local L = ULib.ulx_lang
-local CATEGORY_NAME = L.T("cat_utility")
+local CATEGORY_NAME = "cat_utility"
 function ulx.who( calling_ply, steamid )
 	if not steamid or steamid == "" then
 		ULib.console( calling_ply, "ID  Name                            Group" )
@@ -19,8 +19,10 @@ who:addParam{ type=ULib.cmds.StringArg, hint="steamid", ULib.cmds.optional }
 who:defaultAccess( ULib.ACCESS_ALL )
 who:help( L.T("help_who") )
 function ulx.versionCmd( calling_ply )
-	local v = "v" .. string.format("%.2f", ulx.version)
-	ULib.tsay( calling_ply, string.format( "Ultra ULX %s | ULX %s | ULib %s", v, ULib.pluginVersionStr("ULX"), ULib.pluginVersionStr("ULib") ), true )
+	local ultraVersion = "v" .. tostring( ulx.VERSION or ulx.version or "unknown" )
+	local baseUlxVersion = tostring( ulx.BASE_ULX or ULib.pluginVersionStr( "ULX" ) )
+	local baseUlibVersion = tostring( ulx.BASE_ULIB or ULib.VERSION or ULib.pluginVersionStr( "ULib" ) )
+	ULib.tsay( calling_ply, string.format( "Ultra ULX %s | ULX %s | ULib %s", ultraVersion, baseUlxVersion, baseUlibVersion ), true )
 end
 local version = ulx.command( CATEGORY_NAME, "ulx version", ulx.versionCmd, "!version" )
 version:defaultAccess( ULib.ACCESS_ALL )
@@ -64,11 +66,20 @@ function ulx.ban( calling_ply, target_ply, minutes, reason )
 		ULib.tsayError( calling_ply, L.T("util_ban_immune"), true )
 		return
 	end
-	local time = "#s"
-	if minutes == 0 then time = L.T("perm_ban") end
-	local str = L.T("util_ban_log") .. " " .. time
-	if reason and reason ~= "" then str = str .. " (#s)" end
-	ulx.fancyLogAdmin( calling_ply, str, target_ply, minutes ~= 0 and ULib.secondsToStringTime( minutes * 60 ) or reason, reason )
+	if minutes == 0 then
+		if reason and reason ~= "" then
+			ulx.fancyLogKeyed( calling_ply, "util_ban_log_perm_reason", target_ply, reason )
+		else
+			ulx.fancyLogKeyed( calling_ply, "util_ban_log_perm", target_ply )
+		end
+	else
+		local time_str = ULib.secondsToStringTime( minutes * 60 )
+		if reason and reason ~= "" then
+			ulx.fancyLogKeyed( calling_ply, "util_ban_log_timed_reason", target_ply, time_str, reason )
+		else
+			ulx.fancyLogKeyed( calling_ply, "util_ban_log_timed", target_ply, time_str )
+		end
+	end
 	ULib.queueFunctionCall( ULib.kickban, target_ply, minutes, reason, calling_ply )
 end
 local ban = ulx.command( CATEGORY_NAME, "ulx ban", ulx.ban, "!ban", false, false, true )
@@ -96,16 +107,24 @@ function ulx.banid( calling_ply, steamid, minutes, reason )
 		ULib.tsayError( calling_ply, L.T("util_ban_immune"), true )
 		return
 	end
-	local time = "#s"
-	if minutes == 0 then time = L.T("perm_ban") end
-	local str = L.T("util_banid_log") .. " #s "
 	local displayid = steamid
 	if name then
-		displayid = displayid .. "(" .. name .. ") "
+		displayid = steamid .. "(" .. name .. ")"
 	end
-	str = str .. time
-	if reason and reason ~= "" then str = str .. " (#4s)" end
-	ulx.fancyLogAdmin( calling_ply, str, displayid, minutes ~= 0 and ULib.secondsToStringTime( minutes * 60 ) or reason, reason )
+	if minutes == 0 then
+		if reason and reason ~= "" then
+			ulx.fancyLogKeyed( calling_ply, "util_banid_log_perm_reason", nil, displayid, reason )
+		else
+			ulx.fancyLogKeyed( calling_ply, "util_banid_log_perm", nil, displayid )
+		end
+	else
+		local time_str = ULib.secondsToStringTime( minutes * 60 )
+		if reason and reason ~= "" then
+			ulx.fancyLogKeyed( calling_ply, "util_banid_log_timed_reason", nil, displayid, time_str, reason )
+		else
+			ulx.fancyLogKeyed( calling_ply, "util_banid_log_timed", nil, displayid, time_str )
+		end
+	end
 	ULib.queueFunctionCall( ULib.addBan, steamid, minutes, reason, name, calling_ply )
 end
 local banid = ulx.command( CATEGORY_NAME, "ulx banid", ulx.banid, "!banid", false, false, true )
@@ -185,6 +204,9 @@ function ulx.noclip( calling_ply, target_plys )
 			end
 		end
 	end
+	if #affected_plys > 0 then
+		ulx.fancyLogKeyed(calling_ply, "util_noclip_log", affected_plys)
+	end
 end
 local noclip = ulx.command( CATEGORY_NAME, "ulx noclip", ulx.noclip, "!noclip" )
 noclip:addParam{ type=ULib.cmds.PlayersArg, ULib.cmds.optional }
@@ -218,7 +240,7 @@ function ulx.spectate( calling_ply, target_ply )
 		hook.Remove( "PlayerDisconnected", "ulx_unspectatedisconnect_" .. specId )
 		if player.ULXHasGod then player:GodEnable() end
 		player:UnSpectate()
-		ulx.fancyLogAdmin( calling_ply, true, "#A stopped spectating #T", target_ply )
+		ulx.fancyLogKeyedSilent( calling_ply, "util_spectate_stop_log", target_ply )
 		ulx.clearExclusive( calling_ply )
 	end
 	hook.Add( "PlayerSpawn", "ulx_unspectatedspawn_" .. specId, stopSpectate, HOOK_MONITOR_HIGH )
@@ -245,7 +267,7 @@ function ulx.spectate( calling_ply, target_ply )
 	calling_ply:StripWeapons()
 	ULib.tsay( calling_ply, "To get out of spectate, move forward.", true )
 	ulx.setExclusive( calling_ply, "spectating" )
-	ulx.fancyLogAdmin( calling_ply, true, "#A began spectating #T", target_ply )
+	ulx.fancyLogKeyedSilent( calling_ply, "util_spectate_start_log", target_ply )
 end
 local spectate = ulx.command( CATEGORY_NAME, "ulx spectate", ulx.spectate, "!spectate", true )
 spectate:addParam{ type=ULib.cmds.PlayerArg, target="!^" }
@@ -289,8 +311,8 @@ function ulx.debuginfo( calling_ply )
 	str = str .. "\n\nULib.ucl.users (#=" .. table.Count( ULib.ucl.users ) .. "):\n" .. ulx.dumpTable( ULib.ucl.users, 1 ) .. "\n\n"
 	str = str .. "ULib.ucl.groups (#=" .. table.Count( ULib.ucl.groups ) .. "):\n" .. ulx.dumpTable( ULib.ucl.groups, 1 ) .. "\n\n"
 	str = str .. "ULib.ucl.authed (#=" .. table.Count( ULib.ucl.authed ) .. "):\n" .. ulx.dumpTable( ULib.ucl.authed, 1 ) .. "\n\n"
-	str = str .. "Garrysmod default file (#=" .. table.Count( gmoddefault ) .. "):\n" .. ulx.dumpTable( gmoddefault, 1 ) .. "\n\n"
-	str = str .. "Active workshop addons on this server:\n"
+	str = str .. L.T( "debugdump_gmod_default", table.Count( gmoddefault ) ) .. ":\n" .. ulx.dumpTable( gmoddefault, 1 ) .. "\n\n"
+	str = str .. L.T( "debugdump_workshop_addons" ) .. ":\n"
 	local addons = engine.GetAddons()
 	for i=1, #addons do
 		local addon = addons[i]
@@ -300,7 +322,7 @@ function ulx.debuginfo( calling_ply )
 		end
 	end
 	str = str .. "\n"
-	str = str .. "Active legacy addons on this server:\n"
+	str = str .. L.T( "debugdump_legacy_addons" ) .. ":\n"
 	local _, possibleaddons = file.Find( "addons/*", "GAME" )
 	for _, addon in ipairs( possibleaddons ) do
 		if not ULib.findInTable( {"checkers", "chess", "common", "go", "hearts", "spades"}, addon:lower() ) then
@@ -332,7 +354,7 @@ function ulx.debuginfo( calling_ply )
 		end
 	end
 	ULib.fileWrite( "data/ultra_ulx/debugdump.txt", str )
-	Msg( "Debug information written to garrysmod/data/ultra_ulx/debugdump.txt on server.\n" )
+	Msg( L.T( "debugdump_written" ) .. "\n" )
 end
 local debuginfo = ulx.command( CATEGORY_NAME, "ulx debuginfo", ulx.debuginfo )
 debuginfo:defaultAccess( ULib.ACCESS_SUPERADMIN )
@@ -393,10 +415,10 @@ if SERVER then
 			table.insert( ulx.nameChangeTable[ply:SteamID()], CurTime() )
 			local curAttempts = #ulx.nameChangeTable[ply:SteamID()]
 			if curAttempts > maxAttempts then
-				ULib.kick( ply, "Changed name too many times" )
+				ULib.kick( ply, L.T( "namechange_kick_reason" ) )
 			else
 				if showWarning == 1 then
-					ULib.tsay( ply, "Warning: You have changed your name " .. curAttempts .. " out of " .. maxAttempts .. " time" .. ( maxAttempts ~= 1 and "s" or "" ) .. " in the past " .. duration .. " second" .. ( duration ~= 1 and "s" or "" ) )
+					ULib.tsay( ply, L.T( "namechange_warning", curAttempts, maxAttempts, duration ) )
 				end
 			end
 		end

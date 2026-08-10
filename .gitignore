@@ -4,9 +4,21 @@ nul
 # ── 历史文件（local-history 扩展） ──
 .history/
 .history/.git/
+.agents/
 
 # ── Node.js ──
 node_modules/
+
+# ── Python / 脚本缓存 ──
+__pycache__/
+*.py[cod]
+scripts/__pycache__/
+scripts/_*.json
+scripts/_*.txt
+
+# ── Python 虚拟环境 ──
+.venv/
+venv/
 
 # ── 操作系统 ──
 .DS_Store
@@ -15,6 +27,7 @@ desktop.ini
 
 # ── VS Code ──
 .vscode/
+!.vscode/
 !.vscode/settings.json
 !.vscode/extensions.json
 !.vscode/tasks.json
@@ -30,6 +43,9 @@ desktop.ini
 *~
 *.swp
 *.swo
+
+# ── 非 Ultra ULX 开发内容 ──
+vpnhood_split_tunnel_setup/
 
 # ── Garry's Mod ──
 # 不要提交 garrysmod 核心文件

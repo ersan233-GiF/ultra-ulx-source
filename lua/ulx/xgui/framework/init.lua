@@ -44,30 +44,6 @@ end
 function xgui.buildBaseWindow()
 	xgui.load_helpers()
 	xgui.makeXGUIbase{}
-	-- 底部信息栏 (Ultra ULX 自创; 原版 ULX 无此栏) — 重新校准: 全宽 + 内容对齐, 无负坐标/换行 hack
-	xgui.infobar = xlib.makepanel{ x=0, y=400, w=600, h=20, parent=xgui.anchor }
-	xgui.infobar:NoClipping( true )
-	xgui.infobar.Paint = function( self, w, h )
-		draw.RoundedBoxEx( 4, 0, 1, w, h, xgui.settings.infoColor, false, false, true, true )
-	end
-	-- 显示 Ultra 真实版本 (ulx.VERSION_STR = v2.98.50), 而非兼容基准 ulx.version (3.81)
-	local versionStr = ulx.VERSION_STR or ( "v" .. (ulx.VERSION or string.format("%.2f", ulx.version)) )
-	local infoLabel = string.format( ULib.ulx_lang and ULib.ulx_lang.T("xgui_infobar") or "ULX v%s | ULX v%s | ULib v%s", versionStr, ULib.pluginVersionStr("ULX") or "?", ULib.pluginVersionStr("ULib") or "?" )
-	-- 版本/作者信息: 左对齐垂直居中
-	xgui.infoLabel = xlib.makelabel{ x=8, y=0, w=480, h=20, label=infoLabel, parent=xgui.infobar }
-	xgui.infoLabel:NoClipping( true )
-	xgui.infoLabel:SetContentAlignment( 4 ) -- 左中
-	-- 时钟: 右对齐垂直居中 (停靠右侧)
-	xgui.thetime = xlib.makelabel{ x=0, y=0, w=90, h=20, label="", parent=xgui.infobar }
-	xgui.thetime:NoClipping( true )
-	xgui.thetime:SetContentAlignment( 6 ) -- 右中
-	xgui.thetime:Dock( RIGHT )
-	xgui.thetime:DockMargin( 0, 0, 8, 0 )
-	xgui.thetime.check = function()
-		xgui.thetime:SetText( os.date( "%I:%M:%S %p" ) )
-		timer.Simple( 1, xgui.thetime.check )
-	end
-	xgui.thetime.check()
 	xgui.null = xlib.makepanel{ x=-10, y=-10, w=0, h=0 }
 	xgui.null:SetVisible( false )
 end

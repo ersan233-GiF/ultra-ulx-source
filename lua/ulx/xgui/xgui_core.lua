@@ -64,14 +64,7 @@ end
 -- 语言切换时刷新所有 UI
 hook.Add("ULXLanguageChanged", "XGUI_CoreRefresh", function()
 	if not xgui.initialized then return end
-	-- 刷新 info 标签
-	pcall(function()
-		if xgui.infoLabel then
-			local vStr = "v" .. string.format("%.2f", ulx.version)
-			xgui.infoLabel:SetText(string.format("\n" .. xgui.T("xgui_infobar"), vStr, ULib.pluginVersionStr("ULX"), ULib.pluginVersionStr("ULib")))
-			xgui.infoLabel:SizeToContents()
-		end
-	end)
+	-- 底部信息栏已移除 (对齐原版 ULX), 不再刷新 info 标签
 	-- 批量刷新模块标签名
 	pcall(function()
 		for _, m in ipairs(xgui.modules.tab) do

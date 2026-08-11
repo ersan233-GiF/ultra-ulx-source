@@ -44,16 +44,32 @@ if SERVER then
 	-- ============================================================
 	local bhopCount  = 0
 	local savedCvars = {}
-	local BHOP_CVARS  = { "sv_airaccelerate" }
-	local BHOP_VALUES = { "300"              }
+	-- REQUIRED: GMod 默认 sv_enablebunnyhopping=0（禁用连跳加速机制）。
+	-- 不开启它，客户端自动跳+解除限速也无法产生连跳加速，功能等于无效。
+	-- 只要有一个玩家开启 bhop 就全局启用，全部关闭时恢复原值。
+	local REQUIRED_CVARS  = { "sv_enablebunnyhopping" }
+	local REQUIRED_VALUES = { "1"                     }
+	-- LEGACY (opt-in)：旧版 workshop 风格全局空气加速。
+	local LEGACY_CVARS  = { "sv_airaccelerate" }
+	local LEGACY_VALUES = { "300"              }
 	local globalAirAccel = CreateConVar("ulx_bhop_global_airaccelerate", "0", FCVAR_ARCHIVE, "Legacy mode: temporarily set sv_airaccelerate globally while ULX BHop is active.")
+
+	local function saveAndSet(cv, value)
+		if savedCvars[cv] == nil then
+			savedCvars[cv] = GetConVarString(cv) or value
+		end
+		RunConsoleCommand(cv, value)
+	end
 
 	local function applyGlobalCvars()
 		bhopCount = bhopCount + 1
-		if globalAirAccel:GetBool() and bhopCount == 1 then
-			for i, cv in ipairs(BHOP_CVARS) do
-				savedCvars[cv] = GetConVarString(cv) or BHOP_VALUES[i]
-				RunConsoleCommand(cv, BHOP_VALUES[i])
+		if bhopCount ~= 1 then return end
+		for i, cv in ipairs(REQUIRED_CVARS) do
+			saveAndSet(cv, REQUIRED_VALUES[i])
+		end
+		if globalAirAccel:GetBool() then
+			for i, cv in ipairs(LEGACY_CVARS) do
+				saveAndSet(cv, LEGACY_VALUES[i])
 			end
 		end
 	end
@@ -61,8 +77,13 @@ if SERVER then
 	local function restoreGlobalCvars()
 		bhopCount = math.max(bhopCount - 1, 0)
 		if bhopCount == 0 then
-			for _, cv in ipairs(BHOP_CVARS) do
+			for _, cv in ipairs(REQUIRED_CVARS) do
 				if savedCvars[cv] then RunConsoleCommand(cv, savedCvars[cv]) end
+			end
+			if globalAirAccel:GetBool() then
+				for _, cv in ipairs(LEGACY_CVARS) do
+					if savedCvars[cv] then RunConsoleCommand(cv, savedCvars[cv]) end
+				end
 			end
 			savedCvars = {}
 		end
@@ -70,11 +91,10 @@ if SERVER then
 
 	-- Safety: restore on shutdown
 	hook.Add("ShutDown", "ULXBHopRestore", function()
-		if bhopCount > 0 then
-			for _, cv in ipairs(BHOP_CVARS) do
-				if savedCvars[cv] then RunConsoleCommand(cv, savedCvars[cv]) end
-			end
+		for _, cv in pairs(savedCvars) do
+			RunConsoleCommand(cv, savedCvars[cv])
 		end
+		savedCvars = {}
 	end)
 
 	-- ============================================================
@@ -215,13 +235,41 @@ if SERVER then
 	end)
 
 else -- ============================================================
-	-- CLIENT: Auto-jump system
+	-- CLIENT: Auto-jump system + prediction-matching SetupMove
 	-- ============================================================
 	local bhopActive = false
+	local speedLimit = 0
 
 	net.Receive("ulx_bhop", function()
 		bhopActive = net.ReadBool()
-		net.ReadUInt(16) -- speedlimit (reserved for future use)
+		speedLimit = net.ReadUInt(16)
+	end)
+
+	-- 镜像服务端 SetupMove，使本地预测与服务端一致
+	-- （否则服务端解除限速而客户端预测仍限速 → 橡皮筋抖动）
+	hook.Add("SetupMove", "ULXBHopClient", function(ply, mv, cmd)
+		if not bhopActive or ply ~= LocalPlayer() then return end
+		if not ply:Alive() or ply:GetMoveType() ~= MOVETYPE_WALK
+			or ply:InVehicle() or ply:WaterLevel() > 1 then return end
+
+		mv:SetMaxSpeed(MAX_SPEED)
+		mv:SetMaxClientSpeed(MAX_SPEED)
+
+		if ply:OnGround() then
+			local buttons = mv:GetButtons()
+			if bit.band(buttons, IN_SPEED) ~= 0 then
+				mv:SetButtons(bit.band(buttons, bit.bnot(IN_SPEED)))
+			end
+		end
+
+		if speedLimit > 0 then
+			local vel = mv:GetVelocity()
+			local h = hSpeed(vel)
+			if h > speedLimit then
+				local scale = speedLimit / h
+				mv:SetVelocity(Vector(vel.x * scale, vel.y * scale, vel.z))
+			end
+		end
 	end)
 
 	-- ============================================================

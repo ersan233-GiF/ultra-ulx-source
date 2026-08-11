@@ -68,7 +68,7 @@ hook.Add("ULXLanguageChanged", "XGUI_CoreRefresh", function()
 	pcall(function()
 		if xgui.infoLabel then
 			xgui.infoLabel:SetText(string.format("\n" .. xgui.T("xgui_infobar"),
-				ulx.VERSION_STR or "v2.98.50", ULib.pluginVersionStr("ULX"), ULib.pluginVersionStr("ULib")))
+				ulx.VERSION_STR or "v2.98.51", ULib.pluginVersionStr("ULX"), ULib.pluginVersionStr("ULib")))
 			xgui.infoLabel:SizeToContents()
 		end
 	end)

@@ -1,6 +1,6 @@
 # Ultra ULX
 
-[![版本](https://img.shields.io/badge/version-2.98.50-blue)](CHANGELOG.md)
+[![版本](https://img.shields.io/badge/version-2.98.51-blue)](CHANGELOG.md)
 [![许可](https://img.shields.io/badge/license-CC_BY--NC--SA_3.0-green)](LICENSE.md)
 [![ULX](https://img.shields.io/badge/ULX-3.81%20compatible-orange)](https://github.com/TeamUlysses/ulx)
 [![ULib](https://img.shields.io/badge/ULib-2.72%20built--in-blueviolet)](https://github.com/TeamUlysses/ulib)
@@ -69,7 +69,7 @@
 ```
 1. 下载发布包 → 解压 → 将 Ultra ULX 文件夹放入 garrysmod/addons/
 2. 重启服务器
-3. 控制台显示 Ultra ULX v2.98.50 启动完成信息即成功
+3. 控制台显示 Ultra ULX v2.98.51 启动完成信息即成功
 ```
 
 [⬇️ 下载最新发布包](https://github.com/ersan233-GiF/Ultra-ULX/releases)
@@ -254,7 +254,7 @@ ulx removeuser 玩家名                          ← 按名称移除
 | 模块数 | **23 个** (sh 14 + cl 5 + sv 4) |
 | 道具分类 | **9 类** |
 | ULib 版本 | 2.72 |
-| Ultra ULX 版本 | **v2.98.50** |
+| Ultra ULX 版本 | **v2.98.51** |
 | ULX 兼容版本 | 3.81 |
 
 ---
@@ -741,6 +741,15 @@ python scripts/strip_comments.py "/tmp/Ultra ULX/lua"
 ---
 
 ## 更新日志
+
+### v2.98.51 (2026-08-11)
+
+- **发布**：全新发布包，迭代自 v2.98.50，可直接放入 `addons/` 使用（已剥离开发注释）
+- **修复**：XGUI 设置面板语法错误（`not` 替代 C 风格 `!`），消除级联报错
+- **清理**：移除 4 个无发送端的死网络接收器，减少无用 net 监听
+- **界面**：恢复 v2.72.0 经典 XGUI 布局与底部信息栏
+- **性能**：全模块热路径 local 缓存优化
+- **语言**：4 语言包对齐至 1626 键
 
 ### v2.70.0 (2026-06-20)
 

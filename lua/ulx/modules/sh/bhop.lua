@@ -44,21 +44,28 @@ if SERVER then
 	-- ============================================================
 	local bhopCount  = 0
 	local savedCvars = {}
-	-- REQUIRED: GMod 默认 sv_enablebunnyhopping=0（禁用连跳加速机制）。
-	-- 不开启它，客户端自动跳+解除限速也无法产生连跳加速，功能等于无效。
+	-- NOTE: 主流 Garry's Mod 分支（Source 2013）并不存在
+	-- sv_enablebunnyhopping —— 连跳加速机制是原生的，不受该 convar 门控。
+	-- 手感差异主要来自 sv_airaccelerate：
+	--   GMod 默认 10 ≈ 沙盒弱气控；CS:S 默认 100 = 起源引擎强气控连跳。
+	-- 因此 REQUIRED 列表在此引擎上自动跳过（convar 不存在时守卫），
+	-- 若运行于存在该 convar 的移植/衍生引擎则一并开启，保持健壮。
 	-- 只要有一个玩家开启 bhop 就全局启用，全部关闭时恢复原值。
 	local REQUIRED_CVARS  = { "sv_enablebunnyhopping" }
 	local REQUIRED_VALUES = { "1"                     }
-	-- LEGACY (opt-in)：旧版 workshop 风格全局空气加速。
+	-- LEGACY (opt-in)：起源引擎风格全局空气加速。
+	-- ulx_bhop_global_airaccelerate 1 → sv_airaccelerate=300（CS:S 手感）
 	local LEGACY_CVARS  = { "sv_airaccelerate" }
 	local LEGACY_VALUES = { "300"              }
 	local globalAirAccel = CreateConVar("ulx_bhop_global_airaccelerate", "0", FCVAR_ARCHIVE, "Legacy mode: temporarily set sv_airaccelerate globally while ULX BHop is active.")
 
 	local function saveAndSet(cv, value)
+		if not GetConVar(cv) then return false end -- 缺失 convar 直接跳过（如 GMod 无 sv_enablebunnyhopping）
 		if savedCvars[cv] == nil then
 			savedCvars[cv] = GetConVarString(cv) or value
 		end
 		RunConsoleCommand(cv, value)
+		return true
 	end
 
 	local function applyGlobalCvars()

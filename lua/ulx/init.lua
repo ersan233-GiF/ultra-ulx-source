@@ -49,7 +49,7 @@ local function safeInclude(dir, file)
 	if not ok then ErrorNoHalt("[ULX] Module load failed: " .. file .. " - " .. tostring(err) .. "\n") end
 end
 local disabledModules = {
-	["sh/bhop.lua"] = true,
+	-- NOTE: bhop.lua 曾在此禁用；模块已修复并验证，现恢复正常加载。
 }
 local function moduleEnabled( dir, file )
 	return not disabledModules[ dir .. "/" .. file ]

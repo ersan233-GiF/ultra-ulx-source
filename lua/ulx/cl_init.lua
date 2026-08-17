@@ -29,7 +29,8 @@ local function safeInclude(dir, file)
 	if not ok then ErrorNoHalt("[ULX] Client module load failed: " .. file .. " - " .. tostring(err) .. "\n") end
 end
 local disabledModules = {
-	["sh/bhop.lua"] = true,
+	-- NOTE: bhop.lua 曾在此禁用；服务端 init.lua 已恢复加载，此处必须同步解除，
+	-- 否则客户端命令面板（XGUI 客户端渲染）缺失"自动连跳"命令。
 }
 local function moduleEnabled( dir, file )
 	return not disabledModules[ dir .. "/" .. file ]

@@ -570,8 +570,9 @@ function ulx._fancyLogKeyedInternal(calling_ply, hide_echo, key, targets, ...)
 	end
 
 	-- === 服务端日志 ===
+	-- 注意: 字符类必须含 T/t/P (目标名) — 之前漏了 T 导致 #T 在服务端日志里原样输出
 	local ei2 = 1
-	local log_msg = template:gsub("#[%.%d]*[aAdDiIgGsS]", function(spec)
+	local log_msg = template:gsub("#[%.%d]*[aAdDiIgGtTsSpP]", function(spec)
 		local st = spec:sub(-1, -1)
 		if st == "A" then return admin_name
 		elseif st == "T" or st == "P" then return target_str

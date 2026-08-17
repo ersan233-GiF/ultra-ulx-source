@@ -232,4 +232,6 @@ local maintCmd = ulx.command(CAT, "ulx maintenance", ulx.maintenance, "!maintena
 maintCmd:addParam{type=ULib.cmds.BoolArg, invisible=true}
 maintCmd:defaultAccess(ULib.ACCESS_SUPERADMIN)
 maintCmd:help(L.T("help_maintenance"))
-maintCmd:setOpposite("ulx endmaintenance", {false}, "!endmaintenance")
+-- ⚠️ 修复: 原 {false} 是 falsy 不触发 oppositeArgs 覆盖 → should_disable=nil → not nil=true → !endmaintenance 反而开启维护
+-- 正确: {_, true} = CallingPlayerArg(通配) + BoolArg=true → should_disable=true → maintenanceMode=false (结束维护)
+maintCmd:setOpposite("ulx endmaintenance", {_, true}, "!endmaintenance")

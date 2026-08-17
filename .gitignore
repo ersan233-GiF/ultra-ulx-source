@@ -56,3 +56,8 @@ scripts/_*.txt
 
 # ── GLuaLS 工作区本地配置（机器相关，不提交） ──
 .gluarc.json
+
+# ── 开发调试产物（侦察/转储/观察快照，不提交） ──
+bhop_servers_recon.json
+cmds_dump.json
+observe_snapshots/
